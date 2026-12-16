@@ -59,6 +59,12 @@ const PayrollSetupPage = lazy(() => import("./modules/payroll/pages/payroll-setu
 const PayrollTransactionsPage = lazy(() => import("./modules/payroll/pages/payroll-transactions-page"));
 const PayrollEmployeesPage = lazy(() => import("./modules/payroll/pages/payroll-employees-page"));
 
+// BI Reporting Studio Distinct Pages
+const BiDashboardPage = lazy(() => import("./modules/bi/pages/bi-dashboard-page"));
+const BiReportsCatalogPage = lazy(() => import("./modules/bi/pages/bi-reports-catalog-page"));
+const BiDesignerPage = lazy(() => import("./modules/bi/pages/bi-designer-page"));
+const BiViewPage = lazy(() => import("./modules/bi/pages/bi-view-page"));
+
 // Placeholder for missing modules
 const PlaceholderPage = lazy(() => import("./components/placeholder-page"));
 
@@ -318,10 +324,36 @@ createRoot(document.getElementById("root")!).render(
           <Route path="payroll-management/employees" element={<PayrollEmployeesPage />} />
           <Route path="/payroll-management/employees" element={<PayrollEmployeesPage />} />
 
+          
           <Route path="payroll/setup" element={<PayrollSetupPage />} />
           <Route path="/payroll/setup" element={<PayrollSetupPage />} />
           <Route path="payroll-management/setup" element={<PayrollSetupPage />} />
           <Route path="/payroll-management/setup" element={<PayrollSetupPage />} />
+
+          {/* BI Reporting Studio & Distinct Module Routes */}
+          {/* 1. BI Executive Dashboard */}
+          <Route path="bi" element={<BiDashboardPage />} />
+          <Route path="/bi" element={<BiDashboardPage />} />
+          <Route path="bi/dashboard" element={<BiDashboardPage />} />
+          <Route path="/bi/dashboard" element={<BiDashboardPage />} />
+          <Route path="bi/hub" element={<BiDashboardPage />} />
+          <Route path="/bi/hub" element={<BiDashboardPage />} />
+
+          {/* 2. Reports & Templates Catalog (grouped by module) */}
+          <Route path="bi/reports" element={<BiReportsCatalogPage />} />
+          <Route path="/bi/reports" element={<BiReportsCatalogPage />} />
+          <Route path="bi/catalog" element={<BiReportsCatalogPage />} />
+          <Route path="/bi/catalog" element={<BiReportsCatalogPage />} />
+
+          {/* 3. Visual Document Studio Designer */}
+          <Route path="bi/designer" element={<BiDesignerPage />} />
+          <Route path="/bi/designer" element={<BiDesignerPage />} />
+          <Route path="bi/designer/:id" element={<BiDesignerPage />} />
+          <Route path="/bi/designer/:id" element={<BiDesignerPage />} />
+
+          {/* 4. Dedicated Report Runner & Viewer */}
+          <Route path="bi/view/:id" element={<BiViewPage />} />
+          <Route path="/bi/view/:id" element={<BiViewPage />} />
         </Route>
 
         {/* 404 Fallback */}

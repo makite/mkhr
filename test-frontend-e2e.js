@@ -172,7 +172,7 @@ async function runFrontendE2E() {
 
     let allPathsMatched = true;
     for (const p of flatPaths) {
-      const isHandled = supportedRoutes.includes(p) || p.startsWith("/system-admin") || p.startsWith("/hr") || p.startsWith("/payroll");
+      const isHandled = supportedRoutes.includes(p) || p.startsWith("/system-admin") || p.startsWith("/hr") || p.startsWith("/payroll") || p.startsWith("/bi") || p === "/bi";
       if (!isHandled) {
         allPathsMatched = false;
         console.log(`       ⚠️ Unhandled menu path: ${p}`);
@@ -366,6 +366,34 @@ async function runFrontendE2E() {
     assert(
       "GET /payroll/transactions/cost-sharing returns higher education cost-sharing records",
       rCostSharing.status === 200 && Array.isArray(rCostSharing.data?.data)
+    );
+  }
+
+  // ── 9. BI Reporting Studio & Dynamic Schema Contracts ────────────────────
+  console.log("\n[9/9] BI Reporting Studio & Schema Contracts");
+  {
+    const rBiMods = await req(`${BACKEND_URL}/api/bi/schema/modules`, {
+      headers: { "Authorization": `Bearer ${token}`, "Origin": FRONTEND_URL },
+    });
+    assert(
+      "GET /bi/schema/modules returns ERP modules list",
+      rBiMods.status === 200 && (Array.isArray(rBiMods.data?.data) || Array.isArray(rBiMods.data))
+    );
+
+    const rBiEntities = await req(`${BACKEND_URL}/api/bi/schema/entities`, {
+      headers: { "Authorization": `Bearer ${token}`, "Origin": FRONTEND_URL },
+    });
+    assert(
+      "GET /bi/schema/entities returns live database models & views",
+      rBiEntities.status === 200 && (Array.isArray(rBiEntities.data?.data) || Array.isArray(rBiEntities.data))
+    );
+
+    const rBiReports = await req(`${BACKEND_URL}/api/bi/reports`, {
+      headers: { "Authorization": `Bearer ${token}`, "Origin": FRONTEND_URL },
+    });
+    assert(
+      "GET /bi/reports returns saved reports catalog",
+      rBiReports.status === 200 && (Array.isArray(rBiReports.data?.data) || Array.isArray(rBiReports.data?.items) || Array.isArray(rBiReports.data))
     );
   }
 
