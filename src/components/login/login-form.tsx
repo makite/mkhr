@@ -135,13 +135,13 @@ export function LoginForm({ className }: { className?: string }) {
     <div className={cn("w-full", className)}>
       {/* Error Alert */}
       {error && (
-        <div className="mb-4 p-3 rounded-xl bg-rose-500/15 backdrop-blur-md border border-rose-400/30 flex items-start gap-2.5 text-white animate-in fade-in slide-in-from-top-1 duration-200">
+        <div className="mb-3 p-2.5 rounded-xl bg-rose-500/15 backdrop-blur-md border border-rose-400/30 flex items-start gap-2.5 text-white animate-in fade-in slide-in-from-top-1 duration-200">
           <AlertCircle className="w-4 h-4 text-rose-300 mt-0.5 shrink-0" />
           <div className="text-xs font-medium leading-relaxed">{error}</div>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3">
         {/* Email or Username */}
         <div>
           <label
@@ -163,7 +163,7 @@ export function LoginForm({ className }: { className?: string }) {
                 if (error) setError("");
               }}
               placeholder="e.g. admin@erp.com"
-              className="w-full pl-4 pr-10 py-3 text-sm rounded-xl bg-white text-slate-800 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 transition-all font-medium"
+              className="w-full pl-4 pr-10 py-2.5 text-sm rounded-xl bg-white text-slate-800 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 transition-all font-medium"
               style={{
                 outlineColor: branding.primaryColor,
               }}
@@ -203,7 +203,7 @@ export function LoginForm({ className }: { className?: string }) {
                 if (error) setError("");
               }}
               placeholder="••••••••••••"
-              className="w-full pl-4 pr-10 py-3 text-sm rounded-xl bg-white text-slate-800 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 transition-all font-mono tracking-wide"
+              className="w-full pl-4 pr-10 py-2.5 text-sm rounded-xl bg-white text-slate-800 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 transition-all font-mono tracking-wide"
               style={{
                 outlineColor: branding.primaryColor,
               }}
@@ -238,11 +238,11 @@ export function LoginForm({ className }: { className?: string }) {
         </div>
 
         {/* Primary Action Button */}
-        <div className="pt-2">
+        <div className="pt-1">
           <button
             type="submit"
             disabled={loading}
-            className="group w-full flex items-center justify-center gap-2 py-3 px-5 rounded-xl text-sm font-semibold text-white shadow-md hover:brightness-110 active:brightness-90 transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+            className="group w-full flex items-center justify-center gap-2 py-2.5 px-5 rounded-xl text-sm font-semibold text-white shadow-md hover:brightness-110 active:brightness-90 transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
             style={{
               backgroundColor: branding.primaryColor,
             }}
@@ -262,8 +262,8 @@ export function LoginForm({ className }: { className?: string }) {
         </div>
 
         {/* Brand Security Note */}
-        <div className="pt-2">
-          <div className="w-full py-2.5 px-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-center text-xs text-white/90 flex items-center justify-center gap-2">
+        <div className="pt-1">
+          <div className="w-full py-2 px-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-center text-xs text-white/90 flex items-center justify-center gap-2">
             <Shield className="w-3.5 h-3.5 text-white/80 shrink-0" />
             <span className="font-medium text-[11px]">
               {branding.companyName} Enterprise ERP Portal
@@ -273,8 +273,8 @@ export function LoginForm({ className }: { className?: string }) {
 
         {/* DEV ONLY: Quick Credential Fill */}
         {isDev && (
-          <div className="mt-4 pt-3 border-t border-white/15">
-            <div className="flex items-center justify-between mb-2">
+          <div className="mt-2.5 pt-2.5 border-t border-white/15">
+            <div className="flex items-center justify-between mb-1.5">
               <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
                 <Sparkles className="w-3 h-3 text-amber-300" />
                 DEV Environment:
@@ -288,7 +288,7 @@ export function LoginForm({ className }: { className?: string }) {
                 key={cred.role}
                 type="button"
                 onClick={() => handleQuickFill(cred.email, cred.password, cred.role)}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/30 border border-white/20 text-white text-xs transition-all cursor-pointer shadow-xs"
+                className="w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/30 border border-white/20 text-white text-xs transition-all cursor-pointer shadow-xs"
               >
                 <div className="flex items-center gap-2">
                   <KeyRound className="w-3.5 h-3.5 text-amber-300 shrink-0" />

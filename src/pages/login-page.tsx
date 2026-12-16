@@ -7,7 +7,7 @@ const LoginPage = () => {
 
   return (
     <div
-      className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-8 font-sans selection:bg-[var(--brand-primary)] selection:text-white relative overflow-hidden transition-colors"
+      className="h-screen h-dvh w-full flex items-center justify-center p-3 sm:p-4 lg:p-6 font-sans selection:bg-[var(--brand-primary)] selection:text-white relative overflow-hidden transition-colors"
       style={{
         backgroundColor: branding.secondaryColor || "#ecf0f2",
       }}
@@ -23,10 +23,10 @@ const LoginPage = () => {
       />
 
       {/* ── MASTER FLOATING CONTAINER (60/40 SPLIT WITH FLUID WAVES) ───────── */}
-      <div className="relative z-10 w-full max-w-5xl bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden flex flex-col lg:flex-row min-h-[620px]">
+      <div className="relative z-10 w-full max-w-5xl max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] lg:max-h-[min(640px,calc(100vh-3rem))] bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden flex flex-col lg:flex-row">
         {/* ── LEFT PANEL: BRAND FLUID BLUE WAVE SIGN-IN (48%) ────────────────── */}
         <div
-          className="lg:w-[48%] xl:w-[46%] relative text-white p-8 sm:p-11 flex flex-col justify-between overflow-hidden"
+          className="w-full lg:w-[48%] xl:w-[46%] relative text-white p-5 sm:p-7 lg:p-8 flex flex-col justify-between overflow-hidden"
           style={{
             background: `linear-gradient(135deg, ${branding.primaryColor || "#015896"} 0%, #001f36 100%)`,
           }}
@@ -66,12 +66,12 @@ const LoginPage = () => {
           </div>
 
           {/* Center Form Section */}
-          <div className="relative z-10 my-auto py-6">
-            <div className="mb-6">
-              <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          <div className="relative z-10 my-auto py-3">
+            <div className="mb-4">
+              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
                 Welcome back!
               </h1>
-              <p className="text-xs sm:text-sm text-white/80 mt-1">
+              <p className="text-xs sm:text-sm text-white/80 mt-0.5">
                 {branding.tagline || "Sign in to access your enterprise account."}
               </p>
             </div>
@@ -80,16 +80,16 @@ const LoginPage = () => {
           </div>
 
           {/* Footer */}
-          <div className="relative z-10 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-white/70">
+          <div className="relative z-10 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-white/70">
             <span>© {new Date().getFullYear()} {branding.companyName}</span>
             <span>Addis Ababa, Ethiopia</span>
           </div>
         </div>
 
         {/* ── RIGHT PANEL: HABESHA RECEPTIONIST & WORKSPACE (52%) ───────────── */}
-        <div className="lg:w-[52%] xl:w-[54%] bg-white p-6 sm:p-8 lg:p-10 flex flex-col justify-between items-center relative overflow-hidden">
+        <div className="hidden lg:flex lg:w-[52%] xl:w-[54%] bg-white p-6 xl:p-8 flex-col justify-between items-center relative overflow-hidden">
           {/* Top ERP Header */}
-          <div className="w-full flex items-center justify-between relative z-10 mb-3">
+          <div className="w-full flex items-center justify-between relative z-10 mb-2">
             <div
               className="text-xs font-bold tracking-wide uppercase"
               style={{ color: branding.primaryColor || "#015896" }}
@@ -103,13 +103,13 @@ const LoginPage = () => {
 
           {/* Central Habesha Receptionist Showcase Card */}
           <div className="relative z-10 my-auto flex flex-col items-center max-w-lg w-full">
-            <div className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden shadow-lg border border-slate-200 group">
+            <div className="relative w-full aspect-[16/9] max-h-[240px] rounded-2xl overflow-hidden shadow-lg border border-slate-200 group">
               <img
                 src="/habesha_receptionist.jpg"
                 alt="Habesha Corporate Receptionist"
                 className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent flex flex-col justify-end p-4 sm:p-5">
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent flex flex-col justify-end p-4">
                 <span className="text-xs uppercase tracking-widest font-semibold text-white/90">
                   {branding.companyName}
                 </span>
@@ -120,46 +120,46 @@ const LoginPage = () => {
             </div>
 
             {/* Clean Feature Badges in Company Brand Styling */}
-            <div className="w-full mt-4 space-y-2.5">
+            <div className="w-full mt-3 space-y-2">
               <div
-                className="flex items-center gap-3 p-3 rounded-2xl border border-slate-200"
+                className="flex items-center gap-3 p-2.5 rounded-2xl border border-slate-200"
                 style={{
                   backgroundColor: `${branding.secondaryColor || "#ecf0f2"}80`,
                 }}
               >
                 <div
-                  className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0"
+                  className="w-8 h-8 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0"
                   style={{ color: branding.primaryColor || "#015896" }}
                 >
-                  <Users className="w-5 h-5" />
+                  <Users className="w-4 h-4" />
                 </div>
                 <div>
                   <div className="text-xs font-bold text-slate-800">
                     Workforce & Operations
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
+                  <div className="text-[11px] text-slate-500">
                     Unified employee management, attendance & operations
                   </div>
                 </div>
               </div>
 
               <div
-                className="flex items-center gap-3 p-3 rounded-2xl border border-slate-200"
+                className="flex items-center gap-3 p-2.5 rounded-2xl border border-slate-200"
                 style={{
                   backgroundColor: `${branding.secondaryColor || "#ecf0f2"}80`,
                 }}
               >
                 <div
-                  className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0"
+                  className="w-8 h-8 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0"
                   style={{ color: branding.primaryColor || "#015896" }}
                 >
-                  <Building className="w-5 h-5" />
+                  <Building className="w-4 h-4" />
                 </div>
                 <div>
                   <div className="text-xs font-bold text-slate-800">
                     Enterprise Resource Planning
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
+                  <div className="text-[11px] text-slate-500">
                     {branding.legalName} organizational structure & branch network
                   </div>
                 </div>
@@ -168,7 +168,7 @@ const LoginPage = () => {
           </div>
 
           {/* Bottom Footer Note */}
-          <div className="w-full flex items-center justify-between pt-4 border-t border-slate-100 text-xs text-slate-400">
+          <div className="w-full flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-400">
             <span>{branding.companyName}</span>
             <span
               className="flex items-center gap-1 font-medium"
