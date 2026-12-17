@@ -49,6 +49,15 @@ export const queryKeys = {
   company: {
     public: () => ["company", "public"] as const,
   },
+  navigation: {
+    all: ["navigation"] as const,
+    my: () => ["navigation", "my"] as const,
+    config: () => ["navigation", "config"] as const,
+  },
+  auth: {
+    all: ["auth"] as const,
+    profile: () => ["auth", "profile"] as const,
+  },
   payroll: {
     all: ["payroll"] as const,
     dashboard: () => ["payroll", "dashboard"] as const,

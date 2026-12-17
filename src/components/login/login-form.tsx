@@ -5,6 +5,9 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useCompanyBranding } from "@/services/company-branding";
+import { clearCachedNavigation } from "@/services/navigation-service";
+import { queryClient } from "@/lib/query-client";
+import { queryKeys } from "@/lib/query-keys";
 import {
   Mail,
   Eye,
@@ -106,6 +109,11 @@ export function LoginForm({ className }: { className?: string }) {
 
       if (token) localStorage.setItem("token", token);
       if (user) localStorage.setItem("user", JSON.stringify(user));
+
+      // Clear stale navigation/profile cache from any previous session
+      clearCachedNavigation();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.navigation.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
 
       toast.success("Welcome back!", {
         description: `Logged in as ${user?.firstName || user?.name || user?.email || "User"}`,

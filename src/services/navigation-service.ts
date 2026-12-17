@@ -1,6 +1,10 @@
 import api from "@/lib/api";
+import { queryClient } from "@/lib/query-client";
+import { queryKeys } from "@/lib/query-keys";
 import * as Lucide from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+
+const NAV_CACHE_KEY = "mkhr_nav_cache";
 
 export type ApiNavItem = {
   id: string;
@@ -47,19 +51,49 @@ function getIconByName(name?: string): LucideIcon | undefined {
   return undefined;
 }
 
-function mapIcons(items: ApiNavItem[]): NavItem[] {
+export function mapNavIcons(items: ApiNavItem[]): NavItem[] {
   return items.map((i) => ({
     ...i,
     icon: getIconByName(i.icon),
-    children: i.children ? mapIcons(i.children) : undefined,
+    children: i.children ? mapNavIcons(i.children) : undefined,
   }));
+}
+
+export function readCachedNavigation(): NavItem[] | undefined {
+  try {
+    const raw = localStorage.getItem(NAV_CACHE_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return undefined;
+    return mapNavIcons(parsed as ApiNavItem[]);
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeCachedNavigation(items: ApiNavItem[]) {
+  try {
+    localStorage.setItem(NAV_CACHE_KEY, JSON.stringify(items));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function clearCachedNavigation() {
+  try {
+    localStorage.removeItem(NAV_CACHE_KEY);
+  } catch {
+    // ignore
+  }
 }
 
 export const navigationService = {
   async getMyNavigation(): Promise<NavItem[]> {
     const res = await api.get<any>("/navigation");
-    const items = res?.data?.items ?? res?.items ?? [];
-    return mapIcons(Array.isArray(items) ? items : []);
+    const rawItems = res?.data?.items ?? res?.items ?? [];
+    const items = Array.isArray(rawItems) ? (rawItems as ApiNavItem[]) : [];
+    writeCachedNavigation(items);
+    return mapNavIcons(items);
   },
 
   async getConfig(): Promise<ApiNavItem[]> {
@@ -70,16 +104,22 @@ export const navigationService = {
 
   async createItem(item: Partial<ApiNavItem>) {
     const res = await api.post<any>("/navigation/items", item);
+    clearCachedNavigation();
+    void queryClient.invalidateQueries({ queryKey: queryKeys.navigation.all });
     return (res?.data?.item ?? res?.item) as ApiNavItem;
   },
 
   async updateItem(id: string, patch: Partial<ApiNavItem>) {
     const res = await api.put<any>(`/navigation/items/${id}`, patch);
+    clearCachedNavigation();
+    void queryClient.invalidateQueries({ queryKey: queryKeys.navigation.all });
     return (res?.data?.item ?? res?.item) as ApiNavItem;
   },
 
   async deleteItem(id: string) {
     await api.delete(`/navigation/items/${id}`);
+    clearCachedNavigation();
+    void queryClient.invalidateQueries({ queryKey: queryKeys.navigation.all });
   },
 };
 

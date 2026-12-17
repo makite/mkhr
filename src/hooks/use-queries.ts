@@ -2,6 +2,62 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { CACHE_POLICIES } from "@/lib/query-client";
+import {
+  navigationService,
+  readCachedNavigation,
+  type NavItem,
+} from "@/services/navigation-service";
+
+export type CurrentUserProfile = {
+  id: string;
+  email: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+  role?: string | null;
+  employee?: {
+    employeeId?: string | null;
+    department?: { name?: string | null } | null;
+    branch?: { name?: string | null } | null;
+    company?: { name?: string | null } | null;
+  } | null;
+};
+
+/**
+ * Shared cached hook for sidebar & header menu navigation.
+ * Deduplicates /navigation across AppSidebar and DashboardLayout,
+ * renders immediately from localStorage cache, and refreshes in the background.
+ */
+export function useMyNavigation() {
+  return useQuery<NavItem[]>({
+    queryKey: queryKeys.navigation.my(),
+    queryFn: () => navigationService.getMyNavigation(),
+    initialData: () => readCachedNavigation(),
+    initialDataUpdatedAt: 0,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/**
+ * Shared cached hook for the authenticated user's profile (/auth/profile).
+ */
+export function useCurrentProfile() {
+  return useQuery<CurrentUserProfile | null>({
+    queryKey: queryKeys.auth.profile(),
+    queryFn: async () => {
+      const res = await api.get<{
+        success: boolean;
+        data?: { user?: CurrentUserProfile };
+      }>("/auth/profile");
+      return res?.data?.user || null;
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+}
 
 /**
  * Hook to fetch and cache master lookup values for a given code (e.g. TITLE, GENDER, MARITAL_STATUS).
@@ -96,5 +152,9 @@ export function useInvalidateQueries() {
       queryClient.invalidateQueries({ queryKey: queryKeys.lookups.all }),
     invalidateDashboard: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
+    invalidateNavigation: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.navigation.all }),
+    invalidateProfile: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.auth.all }),
   };
 }

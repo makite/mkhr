@@ -1,6 +1,7 @@
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,48 +24,34 @@ import {
 } from "@/components/ui/input-group";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import {
-  SidebarHeader,
   SidebarInset,
   SidebarProvider,
-  SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import api from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { useCurrentProfile, useMyNavigation } from "@/hooks/use-queries";
+import { clearCachedNavigation } from "@/services/navigation-service";
+import { queryClient } from "@/lib/query-client";
+import { queryKeys } from "@/lib/query-keys";
 import {
   Bell,
-  Search,
+  ChevronLeft,
+  ChevronRight,
   KeyRound,
   LogOut,
+  Menu,
+  Search,
   User as UserIcon,
   X,
 } from "lucide-react";
-import { Link, Outlet, useNavigate } from "react-router";
-import { useState, useEffect } from "react";
-import { getCompanyLogoUrl } from "@/services/company-branding";
-
-type ApiSuccess<T> = {
-  success: boolean;
-  message: string;
-  data: T;
-  timestamp: string;
-};
-
-type CurrentUser = {
-  id: string;
-  email: string;
-  firstName?: string | null;
-  lastName?: string | null;
-  phone?: string | null;
-  role?: string | null;
-  employee?: {
-    employeeId?: string | null;
-    department?: { name?: string | null } | null;
-    branch?: { name?: string | null } | null;
-    company?: { name?: string | null } | null;
-  } | null;
-};
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import { useState, useEffect, useRef, useCallback } from "react";
+import {
+  getCompanyLogoUrl,
+  useCompanyBranding,
+} from "@/services/company-branding";
 
 type NavItem = {
   id?: string;
@@ -74,16 +61,83 @@ type NavItem = {
   children?: NavItem[] | null;
 };
 
+const DEFAULT_SIDEBAR_WIDTH = 272;
+const MIN_SIDEBAR_WIDTH = 220;
+const MAX_SIDEBAR_WIDTH = 440;
+
+function HeaderCollapseButton() {
+  const { state, toggleSidebar } = useSidebar();
+  const isCollapsed = state === "collapsed";
+
+  return (
+    <>
+      {/* Mobile Menu Trigger */}
+      <button
+        type="button"
+        onClick={toggleSidebar}
+        className="md:hidden p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+        aria-label="Toggle navigation menu"
+      >
+        <Menu className="w-4 h-4" />
+      </button>
+
+      {/* Desktop Quick Collapse / Expand Toggle (ECDMS style) */}
+      <button
+        type="button"
+        onClick={toggleSidebar}
+        title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        className="hidden md:flex h-8 w-8 rounded-lg items-center justify-center border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer shrink-0"
+      >
+        {isCollapsed ? (
+          <ChevronRight className="w-4 h-4" />
+        ) : (
+          <ChevronLeft className="w-4 h-4" />
+        )}
+      </button>
+    </>
+  );
+}
+
+function CollapsedBrandPill({
+  logoUrl,
+  companyName,
+  primaryColor,
+}: {
+  logoUrl: string;
+  companyName: string;
+  primaryColor?: string;
+}) {
+  const { state } = useSidebar();
+  if (state !== "collapsed") return null;
+
+  return (
+    <Link
+      to="/system-admin/dashboard"
+      className="hidden md:inline-flex items-center px-2 py-1 rounded-lg shadow-2xs shrink-0"
+      style={{
+        background: `linear-gradient(135deg, ${primaryColor || "#015896"} 0%, #001f36 100%)`,
+      }}
+      title={companyName}
+    >
+      <img
+        src={logoUrl}
+        alt={companyName}
+        className="h-5 w-auto object-contain bg-white/95 rounded px-1 py-0.5"
+      />
+    </Link>
+  );
+}
+
 export default function DashboardLayout() {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+  const branding = useCompanyBranding();
 
-  const [meLoading, setMeLoading] = useState(true);
-  const [me, setMe] = useState<CurrentUser | null>(null);
+  const { data: me = null, isLoading: meLoading } = useCurrentProfile();
   const [logoUrl, setLogoUrl] = useState<string>("/mk_logo.png");
 
-  const [navItems, setNavItems] = useState<NavItem[]>([]);
-  const [navLoading, setNavLoading] = useState(false);
+  const { data: navItems = [], isLoading: navLoading } = useMyNavigation();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -95,28 +149,116 @@ export default function DashboardLayout() {
     confirmPassword: "",
   });
 
+  // Resizable Sidebar state (ECDMS style)
+  const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
+  const [isResizing, setIsResizing] = useState(false);
+  const sidebarWidthRef = useRef(DEFAULT_SIDEBAR_WIDTH);
+  const dragStateRef = useRef<{
+    startX: number;
+    startWidth: number;
+  } | null>(null);
+
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        setMeLoading(true);
-        const res = await api.get<ApiSuccess<{ user: CurrentUser }>>(
-          "/auth/profile",
-        );
-        const user = res.data?.user;
-        if (!cancelled) {
-          setMe(user || null);
+    try {
+      const savedWidth = localStorage.getItem("mkhr_sidebar_width");
+      if (savedWidth !== null) {
+        const parsed = Number(savedWidth);
+        if (!Number.isNaN(parsed)) {
+          const clamped = Math.min(
+            MAX_SIDEBAR_WIDTH,
+            Math.max(MIN_SIDEBAR_WIDTH, parsed),
+          );
+          setSidebarWidth(clamped);
+          sidebarWidthRef.current = clamped;
         }
-      } catch {
-        if (!cancelled) setMe(null);
-      } finally {
-        if (!cancelled) setMeLoading(false);
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    } catch {
+      // ignore storage errors
+    }
   }, []);
+
+  const persistSidebarWidth = useCallback((width: number) => {
+    try {
+      localStorage.setItem("mkhr_sidebar_width", String(width));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const startResizing = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    dragStateRef.current = {
+      startX: e.clientX,
+      startWidth: sidebarWidthRef.current,
+    };
+    setIsResizing(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isResizing) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const dragState = dragStateRef.current;
+      const rawWidth = dragState
+        ? dragState.startWidth + (e.clientX - dragState.startX)
+        : e.clientX;
+      const nextWidth = Math.min(
+        MAX_SIDEBAR_WIDTH,
+        Math.max(MIN_SIDEBAR_WIDTH, Math.round(rawWidth)),
+      );
+      sidebarWidthRef.current = nextWidth;
+      setSidebarWidth(nextWidth);
+    };
+
+    const handleStopResizing = () => {
+      dragStateRef.current = null;
+      setIsResizing(false);
+      persistSidebarWidth(sidebarWidthRef.current);
+    };
+
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleStopResizing);
+    window.addEventListener("blur", handleStopResizing);
+
+    return () => {
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleStopResizing);
+      window.removeEventListener("blur", handleStopResizing);
+    };
+  }, [isResizing, persistSidebarWidth]);
+
+  const resetSidebarWidth = useCallback(() => {
+    sidebarWidthRef.current = DEFAULT_SIDEBAR_WIDTH;
+    setSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
+    persistSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
+  }, [persistSidebarWidth]);
+
+  const handleResizeKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        const next = Math.min(MAX_SIDEBAR_WIDTH, sidebarWidth + 16);
+        sidebarWidthRef.current = next;
+        setSidebarWidth(next);
+        persistSidebarWidth(next);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        const next = Math.max(MIN_SIDEBAR_WIDTH, sidebarWidth - 16);
+        sidebarWidthRef.current = next;
+        setSidebarWidth(next);
+        persistSidebarWidth(next);
+      } else if (e.key === "Home" || e.key === "Enter") {
+        e.preventDefault();
+        resetSidebarWidth();
+      }
+    },
+    [sidebarWidth, persistSidebarWidth, resetSidebarWidth],
+  );
 
   useEffect(() => {
     const updateLogo = () => setLogoUrl(getCompanyLogoUrl("/mk_logo.png"));
@@ -126,25 +268,13 @@ export default function DashboardLayout() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    const fetchNav = async () => {
-      try {
-        setNavLoading(true);
-        const navRes = await api.get<any>("/navigation");
-        const items = navRes?.data?.items ?? navRes?.items ?? [];
-        if (!cancelled) setNavItems(Array.isArray(items) ? items : []);
-      } catch {
-        if (!cancelled) setNavItems([]);
-      } finally {
-        if (!cancelled) setNavLoading(false);
-      }
+    const invalidateNav = () => {
+      clearCachedNavigation();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.navigation.all });
     };
-
-    fetchNav();
-    window.addEventListener("company-branding-updated", fetchNav);
+    window.addEventListener("company-branding-updated", invalidateNav);
     return () => {
-      cancelled = true;
-      window.removeEventListener("company-branding-updated", fetchNav);
+      window.removeEventListener("company-branding-updated", invalidateNav);
     };
   }, []);
 
@@ -155,6 +285,8 @@ export default function DashboardLayout() {
       } catch {
         // ignore
       } finally {
+        clearCachedNavigation();
+        queryClient.clear();
         localStorage.removeItem("token");
         localStorage.removeItem("username");
         localStorage.removeItem("user");
@@ -200,6 +332,13 @@ export default function DashboardLayout() {
   };
 
   const navFlat = flattenNav(navItems);
+  const activeRouteTitle =
+    navFlat.find((i) => location.pathname === i.path)?.title ||
+    navFlat
+      .filter((i) => i.path !== "/" && location.pathname.startsWith(i.path + "/"))
+      .sort((a, b) => b.path.length - a.path.length)[0]?.title ||
+    "Dashboard";
+
   const searchText = searchQuery.trim().toLowerCase();
   const searchResults = searchText
     ? navFlat
@@ -258,33 +397,54 @@ export default function DashboardLayout() {
   };
 
   return (
-    <SidebarProvider>
-      <AppSidebar />
+    <SidebarProvider
+      style={
+        {
+          "--sidebar-width": `${sidebarWidth}px`,
+          "--sidebar-width-icon": "5rem",
+        } as React.CSSProperties
+      }
+    >
+      <AppSidebar
+        user={me}
+        logoUrl={logoUrl}
+        onLogout={handleLogout}
+        sidebarWidth={sidebarWidth}
+        minWidth={MIN_SIDEBAR_WIDTH}
+        maxWidth={MAX_SIDEBAR_WIDTH}
+        isResizing={isResizing}
+        onStartResizing={startResizing}
+        onResetWidth={resetSidebarWidth}
+        onKeyDownResize={handleResizeKeyDown}
+      />
 
-      <SidebarInset className="w-full">
-        {/* HEADER */}
-        <header className="bg-primary text-white border-b">
-          <div className="flex w-full items-center gap-3 px-3 sm:px-4 h-16 sm:h-20">
-            <SidebarTrigger className="bg-secondary hover:bg-secondary/90 text-primary w-10 h-10 shrink-0" />
+      <SidebarInset className="w-full min-w-0 bg-slate-50/70">
+        {/* TOP NAVBAR (ECDMS sticky light glass header) */}
+        <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-xs border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3">
+          {/* Left: Collapse Toggle + Collapsed Brand Pill + Active Portal Breadcrumb */}
+          <div className="flex items-center gap-3 min-w-0">
+            <HeaderCollapseButton />
 
-            <Separator
-              orientation="vertical"
-              className="hidden sm:block h-12 sm:h-16 w-px bg-white/30"
+            <CollapsedBrandPill
+              logoUrl={logoUrl}
+              companyName={branding.companyName}
+              primaryColor={branding.primaryColor}
             />
 
-            {/* LOGO */}
-            <SidebarHeader>
-              <Link to="/system-admin/dashboard">
-                <img
-                  src={logoUrl}
-                  alt="mk logo"
-                  className="w-10 h-10 sm:w-14 sm:h-14 object-contain"
-                />
-              </Link>
-            </SidebarHeader>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="hidden sm:inline text-xs text-slate-400 truncate">
+                {branding.companyName} /
+              </span>
+              <span className="text-xs sm:text-sm font-bold text-slate-800 truncate">
+                {activeRouteTitle}
+              </span>
+            </div>
+          </div>
 
-            {/* SEARCH */}
-            <div className="hidden md:block ml-4 w-full max-w-xl relative">
+          {/* Right: Search + Status + Notifications + Profile */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Desktop Search */}
+            <div className="hidden md:block w-56 lg:w-72 relative">
               <InputGroup>
                 <InputGroupInput
                   placeholder="Search menus..."
@@ -296,36 +456,38 @@ export default function DashboardLayout() {
                       submitSearch();
                     }
                   }}
-                  className="bg-white/10 border-white/30 text-white placeholder:text-white/70"
+                  className="h-9 text-xs bg-slate-50 border-slate-200 text-slate-800 placeholder:text-slate-400 focus-visible:bg-white"
                 />
 
-                <InputGroupAddon className="text-white">
-                  <Search size={18} />
+                <InputGroupAddon className="text-slate-400">
+                  <Search size={15} />
                 </InputGroupAddon>
 
-                <InputGroupAddon
-                  align="inline-end"
-                  className="text-white/70 text-sm"
-                >
-                  {navLoading
-                    ? "…"
-                    : searchText
-                      ? `${searchResults.length} results`
-                      : ""}
-                </InputGroupAddon>
+                {(navLoading || searchText) && (
+                  <InputGroupAddon
+                    align="inline-end"
+                    className="text-slate-400 text-[11px]"
+                  >
+                    {navLoading
+                      ? "…"
+                      : searchText
+                        ? `${searchResults.length}`
+                        : ""}
+                  </InputGroupAddon>
+                )}
               </InputGroup>
 
               {searchText && searchResults.length > 0 && (
-                <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 rounded-md border border-white/20 bg-white text-foreground shadow-lg overflow-hidden">
+                <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 rounded-xl border border-slate-200 bg-white text-foreground shadow-lg overflow-hidden">
                   {searchResults.map((r) => (
                     <button
                       key={`${r.path}-${r.title}`}
                       type="button"
                       onClick={() => goToResult(r.path)}
-                      className="w-full text-left px-3 py-2 hover:bg-muted flex items-center justify-between gap-3"
+                      className="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 flex items-center justify-between gap-3 cursor-pointer"
                     >
-                      <span className="font-medium">{r.title}</span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="font-medium text-slate-800">{r.title}</span>
+                      <span className="text-[11px] text-slate-400 truncate">
                         {r.path}
                       </span>
                     </button>
@@ -334,71 +496,80 @@ export default function DashboardLayout() {
               )}
             </div>
 
-            {/* RIGHT SIDE */}
-            <div className="ml-auto flex items-center gap-2 sm:gap-4">
-              {/* Mobile search */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="md:hidden text-white hover:bg-white/20"
-                onClick={() => setSearchOpen(true)}
-                aria-label="Search"
-                title="Search"
-              >
-                <Search />
-              </Button>
+            {/* Mobile search trigger */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden h-8 w-8 text-slate-600 hover:bg-slate-100"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search"
+              title="Search"
+            >
+              <Search className="w-4 h-4" />
+            </Button>
 
-              {/* Notifications */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-white hover:bg-white/20"
+            {me?.role && (
+              <Badge
+                variant="secondary"
+                className="hidden lg:inline-flex text-[11px] font-semibold uppercase"
               >
-                <Bell />
-              </Button>
+                {me.role}
+              </Badge>
+            )}
 
-              {/* PROFILE */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="flex items-center gap-2 text-white hover:bg-white/20"
-                  >
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback className="bg-white text-primary font-semibold">
-                        {getInitials(displayName)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="hidden md:flex flex-col items-start leading-tight">
-                      <span className="text-sm font-medium">
-                        {meLoading ? "Loading..." : displayName}
-                      </span>
-                      <span className="text-xs text-white/80">{me?.role || ""}</span>
-                    </div>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel className="space-y-0.5">
-                    <div className="text-sm font-medium">{displayName}</div>
-                    <div className="text-xs text-muted-foreground">{me?.email || ""}</div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={openProfile}>
-                    <UserIcon className="size-4" />
-                    Profile
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={openChangePassword}>
-                    <KeyRound className="size-4" />
-                    Change Password
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onSelect={handleLogout}>
-                    <LogOut className="size-4" />
-                    Logout
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+            {/* Notifications */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-slate-600 hover:bg-slate-100 relative"
+              aria-label="Notifications"
+            >
+              <Bell className="w-4 h-4" />
+            </Button>
+
+            {/* User Profile Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  className="flex items-center gap-2 h-9 px-2 text-slate-700 hover:bg-slate-100 rounded-xl"
+                >
+                  <Avatar className="h-7 w-7">
+                    <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold ring-1 ring-primary/20">
+                      {getInitials(displayName)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="hidden xl:flex flex-col items-start leading-tight">
+                    <span className="text-xs font-semibold text-slate-800">
+                      {meLoading ? "Loading..." : displayName}
+                    </span>
+                    <span className="text-[10px] text-slate-500">
+                      {me?.email || ""}
+                    </span>
+                  </div>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel className="space-y-0.5">
+                  <div className="text-sm font-medium">{displayName}</div>
+                  <div className="text-xs text-muted-foreground">{me?.email || ""}</div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={openProfile}>
+                  <UserIcon className="size-4" />
+                  Profile
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={openChangePassword}>
+                  <KeyRound className="size-4" />
+                  Change Password
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={handleLogout}>
+                  <LogOut className="size-4" />
+                  Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
@@ -513,9 +684,9 @@ export default function DashboardLayout() {
         </Dialog>
 
         {/* PAGE CONTENT */}
-        <div className="flex flex-1 flex-col gap-4 p-6 pt-4 bg-background">
+        <main className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
           <Outlet />
-        </div>
+        </main>
       </SidebarInset>
     </SidebarProvider>
   );

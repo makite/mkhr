@@ -68,11 +68,9 @@ const LoginPage = () => {
           {/* Center Form Section */}
           <div className="relative z-10 my-auto py-3">
             <div className="mb-4">
-              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                Welcome back!
-              </h1>
               <p className="text-xs sm:text-sm text-white/80 mt-0.5">
-                {branding.tagline || "Sign in to access your enterprise account."}
+                {branding.tagline ||
+                  "Sign in to access your enterprise account."}
               </p>
             </div>
 
@@ -81,7 +79,9 @@ const LoginPage = () => {
 
           {/* Footer */}
           <div className="relative z-10 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-white/70">
-            <span>© {new Date().getFullYear()} {branding.companyName}</span>
+            <span>
+              © {new Date().getFullYear()} {branding.companyName}
+            </span>
             <span>Addis Ababa, Ethiopia</span>
           </div>
         </div>
@@ -160,7 +160,8 @@ const LoginPage = () => {
                     Enterprise Resource Planning
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    {branding.legalName} organizational structure & branch network
+                    {branding.legalName} organizational structure & branch
+                    network
                   </div>
                 </div>
               </div>
