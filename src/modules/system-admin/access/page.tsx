@@ -9,6 +9,9 @@ import { Pencil, Trash2, Users, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { queryClient } from "@/lib/query-client";
+import { queryKeys } from "@/lib/query-keys";
+import { clearCachedNavigation } from "@/services/navigation-service";
 
 type Permission = {
   id: string;
@@ -120,23 +123,24 @@ export default function AccessManagementPage() {
     [permissions],
   );
 
-  const fetchPermissions = async () => {
+  const fetchPermissions = async (): Promise<Permission[]> => {
     try {
       setLoadingPerms(true);
       const res = await api.get<{ permissions: Permission[] }>("/permission");
-      setPermissions(
-        pickArray<Permission>(res, [
-          "data.permissions",
-          "permissions",
-          "data.data.permissions",
-        ]),
-      );
+      const list = pickArray<Permission>(res, [
+        "data.permissions",
+        "permissions",
+        "data.data.permissions",
+      ]);
+      setPermissions(list);
+      return list;
     } catch (e) {
       toast({
         title: "Error",
         description: (e as { message?: string })?.message || "Failed to load permissions",
         variant: "destructive",
       });
+      return [];
     } finally {
       setLoadingPerms(false);
     }
@@ -223,9 +227,22 @@ export default function AccessManagementPage() {
     return out;
   };
 
-  const hrNavItems = useMemo(() => {
-    const all = flattenNav(navConfig);
-    return all.filter((n) => (n.module || "") === "hr" && n.isActive !== false && n.isVisible !== false);
+  const [menuModuleFilter, setMenuModuleFilter] = useState<string>("all");
+
+  const menuNavItems = useMemo(() => {
+    const all = flattenNav(navConfig).filter(
+      (n) => n.isActive !== false && n.isVisible !== false,
+    );
+    if (menuModuleFilter === "all") return all;
+    return all.filter((n) => (n.module || "") === menuModuleFilter);
+  }, [navConfig, menuModuleFilter]);
+
+  const menuModules = useMemo(() => {
+    const set = new Set<string>();
+    for (const n of flattenNav(navConfig)) {
+      if (n.module) set.add(n.module);
+    }
+    return Array.from(set).sort();
   }, [navConfig]);
 
   const permByCode = useMemo(() => {
@@ -236,18 +253,24 @@ export default function AccessManagementPage() {
 
   const menuPermissionCode = (navId: string) => `nav:${navId}:view`;
 
-  const ensureMenuPermission = async (nav: NavItem) => {
+  const ensureMenuPermission = async (nav: NavItem): Promise<Permission | null> => {
     const code = menuPermissionCode(nav.id);
-    if (permByCode.has(code)) return code;
-    // Create a permission for this menu item
-    await api.post("/permission", {
+    const existing = permByCode.get(code);
+    if (existing) return existing;
+
+    // Create a permission for this menu item and read the created record directly
+    const createRes = await api.post<any>("/permission", {
       name: `Menu access: ${nav.title}`,
       code,
       module: "navigation",
       description: `Allows viewing menu item ${nav.title} (${nav.path})`,
     });
-    await fetchPermissions();
-    return code;
+
+    const created: Permission | null =
+      createRes?.data?.permission ?? createRes?.permission ?? null;
+
+    const latestList = await fetchPermissions();
+    return created || latestList.find((p) => p.code === code) || null;
   };
 
   const patchNavPermissions = async (nav: NavItem, requiredCode: string) => {
@@ -262,17 +285,17 @@ export default function AccessManagementPage() {
   const toggleMenuForGroup = async (nav: NavItem, enabled: boolean) => {
     if (!menuRole) return;
     try {
-      const code = await ensureMenuPermission(nav);
-      await patchNavPermissions(nav, code);
-      const perm = permByCode.get(code) || null;
+      const perm = await ensureMenuPermission(nav);
       if (!perm) {
         toast({
           title: "Error",
-          description: "Permission created but not found after refresh",
+          description: "Failed to resolve created permission",
           variant: "destructive",
         });
         return;
       }
+      await patchNavPermissions(nav, perm.code);
+
       const currentIds = (menuRole.permissions || []).map((p) => p.id);
       const nextIds = enabled
         ? Array.from(new Set([...currentIds, perm.id]))
@@ -281,6 +304,10 @@ export default function AccessManagementPage() {
       await api.post(`/role/${menuRole.id}/permissions`, {
         permissions: nextIds,
       });
+
+      clearCachedNavigation();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.navigation.all });
+
       toast({
         title: "Updated",
         description: `${enabled ? "Enabled" : "Disabled"} ${nav.title} for ${menuRole.name}`,
@@ -791,9 +818,9 @@ export default function AccessManagementPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="text-sm text-muted-foreground">
-                Select a group, then enable the HR menus it can access. This will automatically:
-                (1) create a permission code for the menu if missing, (2) attach that permission
-                code to the menu item, and (3) grant/revoke the permission to the selected group.
+                Select a group, then enable the menus it can access. Enabling a menu
+                automatically grants sidebar visibility and matching module/API access
+                for that group — no separate permission setup is required.
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -810,6 +837,18 @@ export default function AccessManagementPage() {
                     </option>
                   ))}
                 </select>
+                <select
+                  className="h-10 rounded-md border bg-background px-3 text-sm"
+                  value={menuModuleFilter}
+                  onChange={(e) => setMenuModuleFilter(e.target.value)}
+                >
+                  <option value="all">All modules</option>
+                  {menuModules.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
                 {loadingNav && <span className="text-sm text-muted-foreground">Loading menus…</span>}
               </div>
 
@@ -817,12 +856,12 @@ export default function AccessManagementPage() {
                 <div className="text-sm text-muted-foreground">Pick a group to manage menu access.</div>
               ) : (
                 <div className="space-y-2">
-                  {hrNavItems.length === 0 ? (
+                  {menuNavItems.length === 0 ? (
                     <div className="text-sm text-muted-foreground">
-                      No HR menu items found in navigation config.
+                      No menu items found in navigation config.
                     </div>
                   ) : (
-                    hrNavItems.map((nav) => {
+                    menuNavItems.map((nav) => {
                       const code = menuPermissionCode(nav.id);
                       const perm = permByCode.get(code);
                       const enabled =
@@ -833,7 +872,14 @@ export default function AccessManagementPage() {
                           className="flex items-center justify-between gap-4 rounded-md border p-3"
                         >
                           <div className="min-w-0">
-                            <div className="font-medium truncate">{nav.title}</div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium truncate">{nav.title}</span>
+                              {nav.module && (
+                                <Badge variant="secondary" className="text-[10px]">
+                                  {nav.module}
+                                </Badge>
+                              )}
+                            </div>
                             <div className="text-xs text-muted-foreground truncate">{nav.path}</div>
                             <div className="text-xs text-muted-foreground font-mono">
                               {code}

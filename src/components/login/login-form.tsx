@@ -85,7 +85,7 @@ export function LoginForm({ className }: { className?: string }) {
     );
     return firstWithPath?.path
       ? normalizePath(firstWithPath.path)
-      : "/system-admin/dashboard";
+      : "/my-profile";
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -184,20 +184,12 @@ export function LoginForm({ className }: { className?: string }) {
 
         {/* Password */}
         <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label
-              htmlFor="login-password"
-              className="block text-xs font-medium text-white/90"
-            >
-              Password
-            </label>
-            <Link
-              to="/forgot-password"
-              className="text-xs font-medium text-white/80 hover:text-white transition-colors"
-            >
-              Forgot password?
-            </Link>
-          </div>
+          <label
+            htmlFor="login-password"
+            className="block text-xs font-medium text-white/90 mb-1.5"
+          >
+            Password
+          </label>
           <div className="relative group">
             <input
               id="login-password"
@@ -231,7 +223,7 @@ export function LoginForm({ className }: { className?: string }) {
           </div>
         </div>
 
-        {/* Remember Me */}
+        {/* Remember Me & Forgot Password */}
         <div className="flex items-center justify-between pt-1">
           <label className="flex items-center gap-2 cursor-pointer text-xs text-white/90 select-none">
             <input
@@ -243,6 +235,12 @@ export function LoginForm({ className }: { className?: string }) {
             />
             <span>Remember me</span>
           </label>
+          <Link
+            to="/forgot-password"
+            className="text-xs font-medium text-white/80 hover:text-white transition-colors"
+          >
+            Forgot password?
+          </Link>
         </div>
 
         {/* Primary Action Button */}

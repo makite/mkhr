@@ -2,6 +2,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import api from "@/lib/api";
+import { queryClient } from "@/lib/query-client";
+import { queryKeys } from "@/lib/query-keys";
+import { clearCachedNavigation } from "@/services/navigation-service";
 
 export const useUserManagement = () => {
   const { toast } = useToast();
@@ -26,6 +29,11 @@ export const useUserManagement = () => {
     role: "all",
     status: "all",
   });
+
+  const paginationRef = useRef(pagination);
+  const filtersRef = useRef(filters);
+  paginationRef.current = pagination;
+  filtersRef.current = filters;
 
   const usersFetched = useRef(false);
   const rolesFetched = useRef(false);
@@ -56,40 +64,41 @@ export const useUserManagement = () => {
       setLoading(true);
 
       try {
-        const page = params?.page ?? pagination.page;
-        const limit = params?.limit ?? pagination.limit;
-        const search = params?.search ?? filters.search;
-        const role = params?.role ?? filters.role;
-        const status = params?.status ?? filters.status;
+        const page = params?.page ?? paginationRef.current.page;
+        const limit = params?.limit ?? paginationRef.current.limit;
+        const search = params?.search ?? filtersRef.current.search;
+        const role = params?.role ?? filtersRef.current.role;
+        const status = params?.status ?? filtersRef.current.status;
 
         const query: any = { page, limit };
 
         if (search) query.search = search;
         if (role !== "all") query.role = role;
         if (status !== "all") query.isActive = status === "active";
-        console.log("query", query);
 
         const response = await api.get("/user", { params: query });
-        const result = response.data;
-        console.log("user", response);
+        const usersData = Array.isArray(response?.data)
+          ? response.data
+          : Array.isArray(response?.data?.users)
+            ? response.data.users
+            : [];
 
-        const usersData = result || [];
-
-        const paginationData = result?.pagination || result.pagination || {};
+        const paginationData =
+          response?.pagination || response?.data?.pagination || {};
 
         setUsers(usersData);
 
         setPagination({
-          page,
-          limit,
-          total: paginationData.total || 0,
-          pages: paginationData.pages || 0,
+          page: paginationData.page || page,
+          limit: paginationData.limit || limit,
+          total: paginationData.total ?? usersData.length,
+          pages: paginationData.pages || 1,
         });
       } catch (error: any) {
-        if (error.response?.status !== 429) {
+        if (error?.status !== 429) {
           toast({
             title: "Error",
-            description: "Failed to fetch users",
+            description: error?.message || "Failed to fetch users",
             variant: "destructive",
           });
         }
@@ -97,7 +106,7 @@ export const useUserManagement = () => {
         setLoading(false);
       }
     },
-    [], // important to keep stable
+    [toast],
   );
 
   /*
@@ -111,7 +120,7 @@ export const useUserManagement = () => {
 
     usersFetched.current = true;
     fetchUsers({ page: 1, limit: 10 });
-  }, []);
+  }, [fetchUsers]);
 
   /*
   ==============================
@@ -129,14 +138,16 @@ export const useUserManagement = () => {
 
       try {
         const response = await api.get("/role");
-        const result = response.data;
-
-        setRoles(result.data?.roles || result.roles || result.data || []);
+        const rolesList =
+          response?.data?.roles ||
+          response?.roles ||
+          (Array.isArray(response?.data) ? response.data : []);
+        setRoles(Array.isArray(rolesList) ? rolesList : []);
       } catch (error: any) {
-        if (error.response?.status !== 429) {
+        if (error?.status !== 429) {
           toast({
             title: "Error",
-            description: "Failed to fetch roles",
+            description: error?.message || "Failed to fetch roles",
             variant: "destructive",
           });
         }
@@ -146,7 +157,7 @@ export const useUserManagement = () => {
     };
 
     loadRoles();
-  }, []);
+  }, [toast]);
 
   /*
   ==============================
@@ -182,10 +193,10 @@ export const useUserManagement = () => {
       fetchUsers({
         page: 1,
         search: value,
-        role: filters.role,
-        status: filters.status,
+        role: filtersRef.current.role,
+        status: filtersRef.current.status,
       });
-    }, 500);
+    }, 400);
   };
 
   /*
@@ -200,8 +211,8 @@ export const useUserManagement = () => {
     fetchUsers({
       page: 1,
       role: value,
-      search: filters.search,
-      status: filters.status,
+      search: filtersRef.current.search,
+      status: filtersRef.current.status,
     });
   };
 
@@ -211,8 +222,8 @@ export const useUserManagement = () => {
     fetchUsers({
       page: 1,
       status: value,
-      search: filters.search,
-      role: filters.role,
+      search: filtersRef.current.search,
+      role: filtersRef.current.role,
     });
   };
 
@@ -225,9 +236,9 @@ export const useUserManagement = () => {
   const handlePageChange = (page: number) => {
     fetchUsers({
       page,
-      search: filters.search,
-      role: filters.role,
-      status: filters.status,
+      search: filtersRef.current.search,
+      role: filtersRef.current.role,
+      status: filtersRef.current.status,
     });
   };
 
@@ -235,9 +246,9 @@ export const useUserManagement = () => {
     fetchUsers({
       page: 1,
       limit,
-      search: filters.search,
-      role: filters.role,
-      status: filters.status,
+      search: filtersRef.current.search,
+      role: filtersRef.current.role,
+      status: filtersRef.current.status,
     });
   };
 
@@ -259,13 +270,21 @@ export const useUserManagement = () => {
 
   const handleAssignRole = (user: any) => {
     setSelectedUser(user);
-    setSelectedRoleId("");
+    const existingRoleId =
+      user?.roles?.[0]?.roleId ||
+      roles.find(
+        (r: any) =>
+          String(r.name || "").trim().toUpperCase().replace(/[\s-]+/g, "_") ===
+          String(user?.role || "").trim().toUpperCase(),
+      )?.id ||
+      "";
+    setSelectedRoleId(existingRoleId);
     setIsRoleDialogOpen(true);
   };
 
   const handleToggleStatus = async (user: any) => {
     try {
-      await api.put(`/user/${user.id}`, { isActive: !user.isActive });
+      await api.patch(`/user/${user.id}/toggle-status`);
 
       toast({
         title: "Success",
@@ -276,7 +295,7 @@ export const useUserManagement = () => {
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.response?.data?.message || "Failed to update status",
+        description: error?.message || "Failed to update status",
         variant: "destructive",
       });
     }
@@ -305,7 +324,7 @@ export const useUserManagement = () => {
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.response?.data?.message || "Failed to delete user",
+        description: error?.message || "Failed to delete user",
         variant: "destructive",
       });
     } finally {
@@ -317,8 +336,17 @@ export const useUserManagement = () => {
     setDialogLoading(true);
 
     try {
+      const payload: Record<string, any> = {
+        firstName: values.firstName?.trim(),
+        lastName: values.lastName?.trim(),
+        email: values.email?.trim(),
+        phone: values.phone ? String(values.phone).trim() : "",
+        role: values.role,
+        isActive: values.isActive ?? true,
+      };
+
       if (selectedUser) {
-        await api.put(`/user/${selectedUser.id}`, values);
+        await api.put(`/user/${selectedUser.id}`, payload);
 
         toast({
           title: "Success",
@@ -334,7 +362,8 @@ export const useUserManagement = () => {
           return;
         }
 
-        await api.post("/user", values);
+        payload.password = values.password;
+        await api.post("/user", payload);
 
         toast({
           title: "Success",
@@ -343,6 +372,9 @@ export const useUserManagement = () => {
       }
 
       setIsUserDialogOpen(false);
+      clearCachedNavigation();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.navigation.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
       fetchUsers();
     } catch (error: any) {
       toast({
@@ -371,16 +403,51 @@ export const useUserManagement = () => {
       });
 
       setIsRoleDialogOpen(false);
+      clearCachedNavigation();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.navigation.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
       fetchUsers();
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.response?.data?.message || "Failed to assign role",
+        description: error?.message || "Failed to assign role",
         variant: "destructive",
       });
     } finally {
       setDialogLoading(false);
     }
+  };
+
+  const handleExportCsv = () => {
+    if (!users.length) {
+      toast({
+        title: "Info",
+        description: "No users available to export",
+      });
+      return;
+    }
+
+    const headers = ["First Name", "Last Name", "Email", "Phone", "Role", "Status"];
+    const rows = users.map((u) => [
+      u.firstName || "",
+      u.lastName || "",
+      u.email || "",
+      u.phone || "",
+      u.role || "",
+      u.isActive ? "Active" : "Inactive",
+    ]);
+
+    const csv = [headers, ...rows]
+      .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `users-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const refresh = () => fetchUsers();
@@ -421,6 +488,7 @@ export const useUserManagement = () => {
 
     handleUserSubmit,
     handleRoleAssign,
+    handleExportCsv,
 
     refresh,
   };

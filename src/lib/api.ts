@@ -47,10 +47,47 @@ const raw = axios.create({
   withCredentials: true,
 });
 
+let refreshPromise: Promise<string | null> | null = null;
+let sessionExpiredNotified = false;
+
+const isOnLoginRoute = () => {
+  if (typeof window === "undefined") return false;
+  const p = window.location.pathname;
+  return p === "/" || p === "/auth/login";
+};
+
+const handleSessionExpired = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  localStorage.removeItem("mkhr_nav_cache");
+
+  if (sessionExpiredNotified || isOnLoginRoute()) {
+    return;
+  }
+
+  sessionExpiredNotified = true;
+  toast.error("Session expired. Please sign in again.", {
+    id: "session-expired",
+    duration: 4000,
+  });
+
+  if (navigateFunction) {
+    navigateFunction("/");
+  } else {
+    window.location.href = "/";
+  }
+
+  // Allow future notifications after a fresh login session
+  setTimeout(() => {
+    sessionExpiredNotified = false;
+  }, 5000);
+};
+
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
     if (token) {
+      sessionExpiredNotified = false;
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -73,42 +110,54 @@ api.interceptors.response.use(
       error.response.data?.data ||
       null;
 
-    // Try one refresh attempt for expired access tokens (cookie-based refresh token).
     const originalRequest = error.config || {};
-    if (
-      status === 401 &&
-      !originalRequest._retry &&
-      !String(originalRequest.url || "").includes("/auth/refresh-token")
-    ) {
+    const requestUrl = String(originalRequest.url || "");
+    const isAuthEndpoint =
+      requestUrl.includes("/auth/login") ||
+      requestUrl.includes("/auth/refresh-token");
+
+    // Deduplicate concurrent 401 refresh attempts into a single in-flight request
+    if (status === 401 && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true;
       try {
-        const refreshRes = await raw.post("/auth/refresh-token", {});
-        const newToken =
-          refreshRes?.data?.data?.accessToken ||
-          refreshRes?.data?.data?.token ||
-          refreshRes?.data?.accessToken ||
-          null;
+        if (!refreshPromise) {
+          refreshPromise = raw
+            .post("/auth/refresh-token", {})
+            .then((refreshRes) => {
+              const newToken =
+                refreshRes?.data?.data?.accessToken ||
+                refreshRes?.data?.data?.token ||
+                refreshRes?.data?.accessToken ||
+                null;
+              if (newToken) {
+                localStorage.setItem("token", String(newToken));
+              }
+              return newToken ? String(newToken) : null;
+            })
+            .catch(() => null)
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
 
+        const newToken = await refreshPromise;
         if (newToken) {
-          localStorage.setItem("token", String(newToken));
           originalRequest.headers = originalRequest.headers || {};
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
           return (await (api as any).request(originalRequest)) as any;
         }
       } catch {
-        // fall through to logout flow
+        // fall through to single session-expired handler
       }
     }
 
-    if (status === 401 || status === 403) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      toast.error("session out! please login again");
-      if (navigateFunction) {
-        navigateFunction("/");
-      } else {
-        window.location.href = "/";
-      }
+    if (status === 401 && !requestUrl.includes("/auth/login")) {
+      handleSessionExpired();
+    } else if (status === 403 && !isOnLoginRoute()) {
+      toast.error(msg || "Insufficient permissions", {
+        id: "permission-denied",
+        duration: 3500,
+      });
     }
 
     return Promise.reject({ message: msg, status, details });

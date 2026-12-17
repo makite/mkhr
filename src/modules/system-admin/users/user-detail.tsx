@@ -66,7 +66,7 @@ const userFormSchema = z.object({
     "HR",
     "ACCOUNTANT",
   ]),
-  phone: z.string().optional(),
+  phone: z.string().nullish(),
   isActive: z.boolean(),
 });
 
@@ -185,29 +185,21 @@ export default function UserDetailPage() {
   const fetchActivityLogs = async () => {
     try {
       const response = await api.get(`/user/${id}/activity-logs`);
-      if (response.data.success) {
-        setActivityLogs(response.data.logs || []);
+      if (response?.success) {
+        setActivityLogs(response?.data?.logs || response?.logs || []);
       }
-    } catch (error) {
-      // Mock data for now
-      setActivityLogs([
-        {
-          id: "1",
-          action: "Login",
-          description: "User logged in successfully",
-          timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-          ipAddress: "192.168.1.100",
-          userAgent: "Mozilla/5.0",
-          status: "success",
-        },
-      ]);
+    } catch {
+      setActivityLogs([]);
     }
   };
 
   const handleUpdateUser = async (data: UserFormValues) => {
     try {
-      const response = await api.put(`/user/${id}`, data);
-      if (response.data.success) {
+      const response = await api.put(`/user/${id}`, {
+        ...data,
+        phone: data.phone ? data.phone.trim() : "",
+      });
+      if (response?.success) {
         toast({
           title: "Success",
           description: "User updated successfully",
@@ -215,10 +207,10 @@ export default function UserDetailPage() {
         setShowEditDialog(false);
         fetchUserDetails();
       }
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to update user",
+        description: error?.message || "Failed to update user",
         variant: "destructive",
       });
     }
@@ -244,17 +236,18 @@ export default function UserDetailPage() {
   setActionLoading("status");
   try {
     const response = await api.patch(`/user/${id}/toggle-status`);
-    if (response.data.success) {
+    if (response?.success) {
       toast({
         title: "Success",
-        description: `User ${response.data.user.isActive ? "activated" : "deactivated"} successfully`,
+        description: `User ${response?.data?.user?.isActive ? "activated" : "deactivated"} successfully`,
       });
+      setShowStatusDialog(false);
       fetchUserDetails();
     }
-  } catch (error) {
+  } catch (error: any) {
     toast({
       title: "Error",
-      description: "Failed to toggle user status",
+      description: error?.message || "Failed to toggle user status",
       variant: "destructive",
     });
   } finally {
@@ -290,7 +283,7 @@ const handleResetPassword = async (data: {
     const response = await api.post(`/user/${id}/reset-password`, {
       newPassword: data.newPassword,
     });
-    if (response.data.success) {
+    if (response?.success) {
       toast({
         title: "Success",
         description: "Password reset successfully",
@@ -298,10 +291,10 @@ const handleResetPassword = async (data: {
       setShowPasswordDialog(false);
       passwordForm.reset();
     }
-  } catch (error) {
+  } catch (error: any) {
     toast({
       title: "Error",
-      description: "Failed to reset password",
+      description: error?.message || "Failed to reset password",
       variant: "destructive",
     });
   } finally {
@@ -323,7 +316,7 @@ const handleLockUser = async () => {
   setActionLoading("lock");
   try {
     const response = await api.patch(`/user/${id}/toggle-lock`);
-    if (response.data.success) {
+    if (response?.success) {
       toast({
         title: "Success",
         description: "User lock status updated",
@@ -331,10 +324,10 @@ const handleLockUser = async () => {
       setShowLockDialog(false);
       fetchUserDetails();
     }
-  } catch (error) {
+  } catch (error: any) {
     toast({
       title: "Error",
-      description: "Failed to update lock status",
+      description: error?.message || "Failed to update lock status",
       variant: "destructive",
     });
   } finally {
@@ -356,17 +349,17 @@ const handleDeleteUser = async () => {
   setActionLoading("delete");
   try {
     const response = await api.delete(`/user/${id}`);
-    if (response.data.success) {
+    if (response?.success) {
       toast({
         title: "Success",
         description: "User deleted successfully",
       });
       navigate("/system-admin/users");
     }
-  } catch (error) {
+  } catch (error: any) {
     toast({
       title: "Error",
-      description: "Failed to delete user",
+      description: error?.message || "Failed to delete user",
       variant: "destructive",
     });
   } finally {
@@ -753,7 +746,7 @@ const handleDeleteUser = async () => {
                   <FormItem>
                     <FormLabel>Phone</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} value={field.value ?? ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

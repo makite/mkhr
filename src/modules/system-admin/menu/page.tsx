@@ -57,6 +57,7 @@ function TreeNode({
   depth = 0,
   onEdit,
   onAddChild,
+  onDelete,
   isExpanded,
   toggleExpanded,
 }: {
@@ -64,6 +65,7 @@ function TreeNode({
   depth?: number;
   onEdit: (n: ApiNavItem) => void;
   onAddChild: (n: ApiNavItem) => void;
+  onDelete: (n: ApiNavItem) => void;
   isExpanded: (id: string) => boolean;
   toggleExpanded: (id: string) => void;
 }) {
@@ -113,6 +115,17 @@ function TreeNode({
           <Pencil className="h-4 w-4 mr-2" />
           Edit
         </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+          onClick={() => onDelete(node)}
+          title={`Delete ${node.title}`}
+        >
+          <Trash2 className="h-4 w-4 mr-2" />
+          Delete
+        </Button>
       </div>
 
       {hasChildren && expanded ? (
@@ -124,6 +137,7 @@ function TreeNode({
               depth={depth + 1}
               onEdit={onEdit}
               onAddChild={onAddChild}
+              onDelete={onDelete}
               isExpanded={isExpanded}
               toggleExpanded={toggleExpanded}
             />
@@ -378,23 +392,29 @@ export default function MenuManagementPage() {
     {
       label: "Delete",
       icon: <Trash2 className="h-4 w-4" />,
-      onClick: async (item) => {
-        if (!confirm("Delete this menu item? This will also remove it from the sidebar.")) return;
-        try {
-          await navigationService.deleteItem(item.id);
-          await fetchConfig();
-          toast({ title: "Success", description: "Menu item deleted" });
-        } catch (e) {
-          toast({
-            title: "Error",
-            description: (e as { message?: string })?.message || "Failed to delete menu item",
-            variant: "destructive",
-          });
-        }
+      onClick: (item) => {
+        void handleDeleteMenuItem(item);
       },
       variant: "destructive",
     },
   ];
+
+  const handleDeleteMenuItem = async (item: { id: string; title?: string }) => {
+    if (!confirm(`Delete "${item.title || "this menu item"}"? This will also remove it from the sidebar.`)) {
+      return;
+    }
+    try {
+      await navigationService.deleteItem(item.id);
+      await fetchConfig();
+      toast({ title: "Success", description: "Menu item deleted" });
+    } catch (e) {
+      toast({
+        title: "Error",
+        description: (e as { message?: string })?.message || "Failed to delete menu item",
+        variant: "destructive",
+      });
+    }
+  };
 
   const fields: FormField[] = [
     { name: "title", label: "Title", type: "text", required: true },
@@ -666,6 +686,7 @@ export default function MenuManagementPage() {
                         setExpandedIds((prev) => new Set(prev).add(parent.id));
                         setDialogOpen(true);
                       }}
+                      onDelete={handleDeleteMenuItem}
                       isExpanded={isExpanded}
                       toggleExpanded={toggleExpanded}
                     />

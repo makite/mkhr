@@ -52,10 +52,13 @@ import { RoleBadge } from "./component/user-role-badge";
 
 const userFormSchema = z.object({
   email: z.string().email("Invalid email"),
-  password: z.string().min(8, "Min 8 characters").optional(),
+  password: z
+    .string()
+    .optional()
+    .refine((val) => !val || val.length >= 8, "Min 8 characters"),
   firstName: z.string().min(1, "Required"),
   lastName: z.string().min(1, "Required"),
-  phone: z.string().optional(),
+  phone: z.string().nullish(),
   role: z.string().min(1, "Required"),
   isActive: z.boolean().default(true),
 });
@@ -92,6 +95,7 @@ export default function UsersPage() {
     handleDeleteConfirm,
     handleUserSubmit,
     handleRoleAssign,
+    handleExportCsv,
     refresh,
   } = useUserManagement();
 
@@ -198,7 +202,15 @@ export default function UsersPage() {
       icon: <Pencil className="h-4 w-4" />,
       onClick: (item) => {
         handleEditUser(item);
-        form.reset(item);
+        form.reset({
+          email: item.email || "",
+          password: "",
+          firstName: item.firstName || "",
+          lastName: item.lastName || "",
+          phone: item.phone || "",
+          role: item.role || "EMPLOYEE",
+          isActive: item.isActive ?? true,
+        });
       },
     },
     {
@@ -241,11 +253,24 @@ export default function UsersPage() {
             <RefreshCw className="mr-2 h-4 w-4" />
             Refresh
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" onClick={handleExportCsv}>
             <Download className="mr-2 h-4 w-4" />
             Export
           </Button>
-          <Button onClick={handleCreateUser}>
+          <Button
+            onClick={() => {
+              form.reset({
+                email: "",
+                password: "",
+                firstName: "",
+                lastName: "",
+                phone: "",
+                role: "EMPLOYEE",
+                isActive: true,
+              });
+              handleCreateUser();
+            }}
+          >
             <UserPlus className="mr-2 h-4 w-4" />
             New User
           </Button>
@@ -373,7 +398,7 @@ export default function UsersPage() {
                     <FormItem>
                       <FormLabel>First</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input {...field} value={field.value ?? ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -386,7 +411,7 @@ export default function UsersPage() {
                     <FormItem>
                       <FormLabel>Last</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input {...field} value={field.value ?? ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -428,7 +453,7 @@ export default function UsersPage() {
                   <FormItem>
                     <FormLabel>Phone</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} value={field.value ?? ""} />
                     </FormControl>
                   </FormItem>
                 )}
@@ -461,6 +486,7 @@ export default function UsersPage() {
               />
               <DialogFooter>
                 <Button
+                  type="button"
                   variant="outline"
                   onClick={() => setIsUserDialogOpen(false)}
                 >
@@ -501,6 +527,7 @@ export default function UsersPage() {
           </div>
           <DialogFooter>
             <Button
+              type="button"
               variant="outline"
               onClick={() => setIsRoleDialogOpen(false)}
             >
@@ -528,6 +555,7 @@ export default function UsersPage() {
           </DialogDescription>
           <DialogFooter>
             <Button
+              type="button"
               variant="outline"
               onClick={() => setIsDeleteDialogOpen(false)}
             >
