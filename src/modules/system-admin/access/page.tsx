@@ -5,6 +5,8 @@ import api from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type Action } from "@/components/shared/table-data";
 import { FormDialog, type FormField } from "@/components/shared/form-dialog";
+import { PageHeader } from "@/components/shared/page-header";
+import { SearchableSelect } from "@/components/shared/searchable-select";
 import { Pencil, Trash2, Users, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -644,13 +646,12 @@ export default function AccessManagementPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Access Management</h1>
-        <p className="text-sm text-muted-foreground">
-          Manage permissions, role permissions, and user direct permissions.
-        </p>
-      </div>
+    <div className="max-w-7xl w-full mx-auto space-y-5">
+      <PageHeader
+        icon={ShieldCheck}
+        title="Access Management"
+        description="Manage permissions, role access, menu access, and user direct permissions"
+      />
 
       <Tabs defaultValue="permissions">
         <TabsList>
@@ -825,30 +826,29 @@ export default function AccessManagementPage() {
 
               <div className="flex flex-wrap items-center gap-2">
                 <div className="text-sm font-medium">Group</div>
-                <select
-                  className="h-10 rounded-md border bg-background px-3 text-sm"
+                <SearchableSelect
                   value={menuTabRoleId}
-                  onChange={(e) => setMenuTabRoleId(e.target.value)}
-                >
-                  <option value="">Select group…</option>
-                  {roles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className="h-10 rounded-md border bg-background px-3 text-sm"
+                  onValueChange={setMenuTabRoleId}
+                  placeholder="Select group…"
+                  searchPlaceholder="Search groups..."
+                  triggerClassName="w-[220px]"
+                  options={roles.map((r) => ({
+                    value: r.id,
+                    label: r.name,
+                    description: r.description || undefined,
+                  }))}
+                />
+                <SearchableSelect
                   value={menuModuleFilter}
-                  onChange={(e) => setMenuModuleFilter(e.target.value)}
-                >
-                  <option value="all">All modules</option>
-                  {menuModules.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setMenuModuleFilter}
+                  placeholder="All modules"
+                  searchPlaceholder="Filter module..."
+                  triggerClassName="w-[180px]"
+                  options={[
+                    { value: "all", label: "All modules" },
+                    ...menuModules.map((m) => ({ value: m, label: m })),
+                  ]}
+                />
                 {loadingNav && <span className="text-sm text-muted-foreground">Loading menus…</span>}
               </div>
 

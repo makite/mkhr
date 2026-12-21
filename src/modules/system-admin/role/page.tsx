@@ -33,6 +33,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DataTable, type Action } from "@/components/shared/table-data";
+import { PageHeader } from "@/components/shared/page-header";
 import { useToast } from "@/hooks/use-toast";
 import api from "@/lib/api";
 import { useForm } from "react-hook-form";
@@ -226,25 +227,24 @@ export default function RolesPage() {
   ];
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Role Management</h1>
-          <p className="text-muted-foreground">
-            Manage user roles and permissions
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={fetchRoles}>
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
-          <Button onClick={handleCreateRole}>
-            <Plus className="mr-2 h-4 w-4" />
-            New Role
-          </Button>
-        </div>
-      </div>
+    <div className="max-w-7xl w-full mx-auto space-y-5">
+      <PageHeader
+        icon={Shield}
+        title="Role Management"
+        description="Manage user roles and permissions"
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={fetchRoles}>
+              <RefreshCw className="mr-1.5 h-4 w-4" />
+              Refresh
+            </Button>
+            <Button size="sm" onClick={handleCreateRole}>
+              <Plus className="mr-1.5 h-4 w-4" />
+              New Role
+            </Button>
+          </>
+        }
+      />
 
       <Card>
         <CardHeader>

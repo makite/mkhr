@@ -7,6 +7,7 @@ import {
   EyeOff,
   Globe,
   Lock,
+  Menu,
   Pencil,
   Plus,
   Power,
@@ -18,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Action } from "@/components/shared/table-data";
 import { FormDialog, type FormField } from "@/components/shared/form-dialog";
+import { PageHeader } from "@/components/shared/page-header";
 import { useToast } from "@/hooks/use-toast";
 import {
   lucideIconNames,
@@ -537,7 +539,12 @@ export default function MenuManagementPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="max-w-7xl w-full mx-auto space-y-5">
+      <PageHeader
+        icon={Menu}
+        title="Menu Management"
+        description="Configure sidebar navigation items, module grouping, visibility, and role/permission access"
+      />
       {(roles.length > 0 || permissions.length > 0) && (
         <div className="rounded-md border p-3 text-sm">
           {roles.length > 0 && (

@@ -10,14 +10,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { SearchableSelect } from "@/components/shared/searchable-select";
 import { cn } from "@/lib/utils";
 
 export interface FormField {
@@ -107,9 +101,21 @@ export function FormDialog({
         );
       }
 
-      case "select":
+      case "select": {
+        const selectOptions = [
+          ...(!field.required
+            ? [
+                {
+                  value: "none",
+                  label:
+                    field.name === "parentId" ? "None (Root Level)" : "None",
+                },
+              ]
+            : []),
+          ...(field.options || []),
+        ];
         return (
-          <Select
+          <SearchableSelect
             value={
               field.required
                 ? String(values[field.name] || "")
@@ -117,25 +123,13 @@ export function FormDialog({
             }
             onValueChange={(value) => onChange(field.name, value)}
             disabled={field.disabled || loading}
-          >
-            <SelectTrigger className={cn("w-full", field.className)}>
-              <SelectValue placeholder={field.placeholder} />
-            </SelectTrigger>
-            <SelectContent>
-              {/* Add a default "None" option for optional selects */}
-              {!field.required && (
-                <SelectItem value="none">
-                  {field.name === "parentId" ? "None (Root Level)" : "None"}
-                </SelectItem>
-              )}
-              {field.options?.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            placeholder={field.placeholder || `Select ${field.label}`}
+            searchPlaceholder={`Search ${field.label.toLowerCase()}...`}
+            triggerClassName={cn("w-full", field.className)}
+            options={selectOptions}
+          />
         );
+      }
 
       //   case "switch":
       //     return (

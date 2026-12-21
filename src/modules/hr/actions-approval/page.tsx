@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { CheckCircle, XCircle } from "lucide-react";
+import { CheckCircle, CheckSquare, XCircle } from "lucide-react";
 
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/shared/page-header";
+import { SearchableSelect } from "@/components/shared/searchable-select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 
 type ActionType = "PROMOTION" | "SALARY_INCREMENT" | "TERMINATION" | "REINSTATE";
@@ -95,40 +96,45 @@ export default function HrActionsApprovalPage() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">HR Actions Approval</h1>
-          <p className="text-muted-foreground">Approve or reject employee action requests</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Select value={status} onValueChange={(v) => setStatus(v as any)}>
-            <SelectTrigger className="w-[170px]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="PENDING">Pending</SelectItem>
-              <SelectItem value="APPROVED">Approved</SelectItem>
-              <SelectItem value="REJECTED">Rejected</SelectItem>
-              <SelectItem value="CANCELLED">Cancelled</SelectItem>
-              <SelectItem value="ALL">All</SelectItem>
-            </SelectContent>
-          </Select>
+    <div className="max-w-7xl w-full mx-auto space-y-5">
+      <PageHeader
+        icon={CheckSquare}
+        title="HR Actions Approval"
+        description="Approve or reject employee action requests"
+        actions={
+          <>
+            <SearchableSelect
+              value={status}
+              onValueChange={(v) => setStatus(v as any)}
+              placeholder="Status"
+              searchPlaceholder="Filter status..."
+              triggerClassName="w-[160px]"
+              options={[
+                { value: "PENDING", label: "Pending" },
+                { value: "APPROVED", label: "Approved" },
+                { value: "REJECTED", label: "Rejected" },
+                { value: "CANCELLED", label: "Cancelled" },
+                { value: "ALL", label: "All Statuses" },
+              ]}
+            />
 
-          <Select value={type} onValueChange={(v) => setType(v as any)}>
-            <SelectTrigger className="w-[190px]">
-              <SelectValue placeholder="Type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All</SelectItem>
-              <SelectItem value="PROMOTION">Promotion</SelectItem>
-              <SelectItem value="SALARY_INCREMENT">Salary Increment</SelectItem>
-              <SelectItem value="TERMINATION">Termination</SelectItem>
-              <SelectItem value="REINSTATE">Reinstate</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+            <SearchableSelect
+              value={type}
+              onValueChange={(v) => setType(v as any)}
+              placeholder="Type"
+              searchPlaceholder="Filter action type..."
+              triggerClassName="w-[190px]"
+              options={[
+                { value: "ALL", label: "All Types" },
+                { value: "PROMOTION", label: "Promotion" },
+                { value: "SALARY_INCREMENT", label: "Salary Increment" },
+                { value: "TERMINATION", label: "Termination" },
+                { value: "REINSTATE", label: "Reinstate" },
+              ]}
+            />
+          </>
+        }
+      />
 
       <Card>
         <CardHeader className="pb-2">

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { PageHeader } from "@/components/shared/page-header";
 import api from "@/lib/api";
 import { applyCompanyBranding } from "@/services/company-branding";
 import {
@@ -387,28 +388,24 @@ export default function CompanyProfilePage() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Building2 className="h-8 w-8 text-primary" />
-            Company Settings
-          </h1>
-          <p className="text-muted-foreground">
-            Manage your organization profile, contact information, branding colors, and logo.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={load} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
-          <Button onClick={save} disabled={saving || loading}>
-            <Save className="h-4 w-4 mr-2" />
-            {saving ? "Saving..." : "Save Changes"}
-          </Button>
-        </div>
-      </div>
+    <div className="max-w-7xl w-full mx-auto space-y-5">
+      <PageHeader
+        icon={Building2}
+        title="Company Settings"
+        description="Manage your organization profile, contact information, branding colors, and logo"
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+              <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </Button>
+            <Button size="sm" onClick={save} disabled={saving || loading}>
+              <Save className="h-4 w-4 mr-1.5" />
+              {saving ? "Saving..." : "Save Changes"}
+            </Button>
+          </>
+        }
+      />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">

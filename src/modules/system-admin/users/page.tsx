@@ -22,13 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -47,6 +40,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { DataTable, type Action } from "@/components/shared/table-data";
+import { PageHeader } from "@/components/shared/page-header";
+import { SearchableSelect } from "@/components/shared/searchable-select";
 import { useUserManagement } from "./user-management";
 import { RoleBadge } from "./component/user-role-badge";
 
@@ -239,80 +234,79 @@ export default function UsersPage() {
   ];
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">User Management</h1>
-          <p className="text-muted-foreground">
-            Manage system users, roles, and permissions
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={refresh}>
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
-          <Button variant="outline" onClick={handleExportCsv}>
-            <Download className="mr-2 h-4 w-4" />
-            Export
-          </Button>
-          <Button
-            onClick={() => {
-              form.reset({
-                email: "",
-                password: "",
-                firstName: "",
-                lastName: "",
-                phone: "",
-                role: "EMPLOYEE",
-                isActive: true,
-              });
-              handleCreateUser();
-            }}
-          >
-            <UserPlus className="mr-2 h-4 w-4" />
-            New User
-          </Button>
-        </div>
-      </div>
+    <div className="max-w-7xl w-full mx-auto space-y-5">
+      <PageHeader
+        icon={Shield}
+        title="User Management"
+        description="Manage system users, roles, and permissions"
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={refresh}>
+              <RefreshCw className="mr-1.5 h-4 w-4" />
+              Refresh
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleExportCsv}>
+              <Download className="mr-1.5 h-4 w-4" />
+              Export
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                form.reset({
+                  email: "",
+                  password: "",
+                  firstName: "",
+                  lastName: "",
+                  phone: "",
+                  role: "EMPLOYEE",
+                  isActive: true,
+                });
+                handleCreateUser();
+              }}
+            >
+              <UserPlus className="mr-1.5 h-4 w-4" />
+              New User
+            </Button>
+          </>
+        }
+      />
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Total</CardTitle>
+          <CardHeader className="pb-1">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Users</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{pagination.total}</div>
+            <div className="text-2xl font-bold text-slate-900 tabular-nums">{pagination.total}</div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Active</CardTitle>
+          <CardHeader className="pb-1">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">Active</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <div className="text-2xl font-bold text-emerald-600 tabular-nums">
               {users.filter((u) => u.isActive).length}
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Inactive</CardTitle>
+          <CardHeader className="pb-1">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">Inactive</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-gray-600">
+            <div className="text-2xl font-bold text-slate-500 tabular-nums">
               {users.filter((u) => !u.isActive).length}
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Verified</CardTitle>
+          <CardHeader className="pb-1">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">Verified</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
+            <div className="text-2xl font-bold text-primary tabular-nums">
               {users.filter((u) => u.emailVerified).length}
             </div>
           </CardContent>
@@ -333,33 +327,36 @@ export default function UsersPage() {
               />
             </div>
 
-            <Select value={filters.role} onValueChange={handleRoleChange}>
-              <SelectTrigger className="w-[150px]">
-                <SelectValue placeholder="Role" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                {(systemRoles.length
+            <SearchableSelect
+              value={filters.role}
+              onValueChange={handleRoleChange}
+              placeholder="Role"
+              searchPlaceholder="Filter role..."
+              triggerClassName="w-[170px]"
+              options={[
+                { value: "all", label: "All Roles" },
+                ...(systemRoles.length
                   ? systemRoles
                   : ["SUPER_ADMIN", "ADMIN", "MANAGER", "HR", "ACCOUNTANT", "EMPLOYEE"]
-                ).map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {String(r).replace(/_/g, " ")}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                ).map((r) => ({
+                  value: r,
+                  label: String(r).replace(/_/g, " "),
+                })),
+              ]}
+            />
 
-            <Select value={filters.status} onValueChange={handleStatusChange}>
-              <SelectTrigger className="w-[150px]">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              value={filters.status}
+              onValueChange={handleStatusChange}
+              placeholder="Status"
+              searchPlaceholder="Filter status..."
+              triggerClassName="w-[150px]"
+              options={[
+                { value: "all", label: "All Statuses" },
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+              ]}
+            />
 
             <Button variant="outline" size="icon" onClick={refresh}>
               <Filter className="h-4 w-4" />
@@ -464,23 +461,21 @@ export default function UsersPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Role</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {(systemRoles.length
+                    <FormControl>
+                      <SearchableSelect
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder="Select role"
+                        searchPlaceholder="Search roles..."
+                        options={(systemRoles.length
                           ? systemRoles
                           : ["SUPER_ADMIN", "ADMIN", "MANAGER", "HR", "ACCOUNTANT", "EMPLOYEE"]
-                        ).map((r) => (
-                          <SelectItem key={r} value={r}>
-                            {String(r).replace(/_/g, " ")}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                        ).map((r) => ({
+                          value: r,
+                          label: String(r).replace(/_/g, " "),
+                        }))}
+                      />
+                    </FormControl>
                   </FormItem>
                 )}
               />
@@ -512,18 +507,17 @@ export default function UsersPage() {
             <DialogTitle>Assign Role</DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <Select value={selectedRoleId} onValueChange={setSelectedRoleId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select role" />
-              </SelectTrigger>
-              <SelectContent>
-                {roles.map((role: any) => (
-                  <SelectItem key={role.id} value={role.id}>
-                    {role.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              value={selectedRoleId}
+              onValueChange={setSelectedRoleId}
+              placeholder="Select role"
+              searchPlaceholder="Search roles..."
+              options={roles.map((role: any) => ({
+                value: role.id,
+                label: role.name,
+                description: role.description || undefined,
+              }))}
+            />
           </div>
           <DialogFooter>
             <Button

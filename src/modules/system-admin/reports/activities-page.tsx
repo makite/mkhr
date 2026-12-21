@@ -288,7 +288,7 @@ export default function SystemAdminActivitiesReportPage() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-4">
+    <div className="max-w-7xl w-full mx-auto space-y-5">
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-3">

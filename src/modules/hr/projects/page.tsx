@@ -15,6 +15,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PageHeader } from "@/components/shared/page-header";
+import { SearchableSelect } from "@/components/shared/searchable-select";
+import { useCompanyBranding } from "@/services/company-branding";
 import {
   Table,
   TableBody,
@@ -44,9 +47,11 @@ import { useNavigate } from "react-router";
 export default function ProjectsGrantsPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const branding = useCompanyBranding();
 
   const [activeTab, setActiveTab] = useState<string>("projects");
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
   // Modals state
   const [createProjectModal, setCreateProjectModal] = useState(false);
@@ -136,107 +141,175 @@ export default function ProjectsGrantsPage() {
     },
   });
 
+  const filteredProjects = projects.filter((p) =>
+    statusFilter === "ALL" ? true : String(p.status).toUpperCase() === statusFilter,
+  );
+
+  const totalPortfolioBudget = projects.reduce(
+    (sum, p) => sum + (Number(p.totalBudget) || 0),
+    0,
+  );
+
   return (
-    <div className="flex flex-col gap-6 w-full max-w-full">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-5">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-              <FolderKanban className="h-7 w-7 text-indigo-600" />
-              Projects, Grants & Donor Funding
-            </h1>
-            <Badge variant="outline" className="border-indigo-500/40 text-indigo-600 bg-indigo-50/50 text-xs px-2.5 py-0.5">
-              NGO / Fund Accounting Active
+    <div className="max-w-7xl w-full mx-auto space-y-5">
+      {/* Branded Page Header */}
+      <PageHeader
+        icon={FolderKanban}
+        title="Projects, Grants & Donor Funding"
+        description="Manage donor-funded initiatives, multi-funder co-financing agreements, budget lines, and employee Level of Effort (LOE)"
+        actions={
+          <>
+            <Badge
+              variant="outline"
+              className="hidden sm:inline-flex border-primary/25 text-primary bg-primary/5"
+            >
+              NGO / Fund Accounting
             </Badge>
-          </div>
-          <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
-            Manage donor-funded initiatives, multi-funder grant co-financing agreements, budget lines, and employee Level of Effort (LOE) percentage allocations.
-          </p>
-        </div>
+            <Button
+              onClick={() => setCreateFunderModal(true)}
+              variant="outline"
+              size="sm"
+            >
+              <Building className="h-4 w-4 text-emerald-600" />
+              Register Donor
+            </Button>
+            <Button
+              onClick={() => setCreateProjectModal(true)}
+              size="sm"
+              style={{ backgroundColor: branding.primaryColor || undefined }}
+            >
+              <Plus className="h-4 w-4" />
+              Create Project
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex items-center gap-2.5">
-          <Button
-            onClick={() => setCreateFunderModal(true)}
-            variant="outline"
-            size="sm"
-            className="gap-2 text-xs"
-          >
-            <Building className="h-4 w-4 text-emerald-600" />
-            Register Donor / Funder
-          </Button>
-
-          <Button
-            onClick={() => setCreateProjectModal(true)}
-            size="sm"
-            className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs shadow-xs"
-          >
-            <Plus className="h-4 w-4" />
-            Create Project
-          </Button>
-        </div>
+      {/* Portfolio KPI Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card>
+          <CardContent className="px-5 py-1 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Active Projects
+              </p>
+              <p className="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+                {projects.length}
+              </p>
+            </div>
+            <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20 flex items-center justify-center shrink-0">
+              <FolderKanban className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="px-5 py-1 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Registered Donors
+              </p>
+              <p className="text-2xl font-bold text-emerald-600 tabular-nums mt-0.5">
+                {funders.length}
+              </p>
+            </div>
+            <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/20 flex items-center justify-center shrink-0">
+              <Building className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="px-5 py-1 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Portfolio Budget
+              </p>
+              <p className="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+                {totalPortfolioBudget.toLocaleString()} ETB
+              </p>
+            </div>
+            <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-600 ring-1 ring-blue-500/20 flex items-center justify-center shrink-0">
+              <Calendar className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Main Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid grid-cols-3 w-full max-w-lg h-auto p-1 bg-muted/60 rounded-xl">
-          <TabsTrigger value="projects" className="flex items-center gap-2 py-2 text-xs md:text-sm">
-            <FolderKanban className="h-4 w-4 text-indigo-600" />
+        <TabsList className="grid grid-cols-3 w-full max-w-lg h-auto">
+          <TabsTrigger value="projects" className="py-2 text-xs">
+            <FolderKanban className="h-4 w-4 text-primary" />
             <span>Projects & Grants</span>
           </TabsTrigger>
-          <TabsTrigger value="funders" className="flex items-center gap-2 py-2 text-xs md:text-sm">
+          <TabsTrigger value="funders" className="py-2 text-xs">
             <Building className="h-4 w-4 text-emerald-600" />
             <span>Donors & Funders</span>
           </TabsTrigger>
-          <TabsTrigger value="staffing" className="flex items-center gap-2 py-2 text-xs md:text-sm">
+          <TabsTrigger value="staffing" className="py-2 text-xs">
             <Users className="h-4 w-4 text-blue-600" />
             <span>Staffing & LOE</span>
           </TabsTrigger>
         </TabsList>
 
         {/* TAB 1: PROJECTS & GRANTS */}
-        <TabsContent value="projects" className="mt-6 space-y-6">
-          <div className="flex items-center justify-between gap-4">
-            <div className="relative w-full max-w-sm">
-              <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search projects by code or title..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 text-xs"
+        <TabsContent value="projects" className="mt-4 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-1 items-center gap-3 max-w-xl">
+              <div className="relative flex-1">
+                <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Input
+                  placeholder="Search projects by code or title..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-9 text-xs"
+                />
+              </div>
+              <SearchableSelect
+                value={statusFilter}
+                onValueChange={setStatusFilter}
+                placeholder="All Statuses"
+                searchPlaceholder="Filter status..."
+                triggerClassName="w-[160px]"
+                options={[
+                  { value: "ALL", label: "All Statuses" },
+                  { value: "ACTIVE", label: "Active" },
+                  { value: "PLANNED", label: "Planned" },
+                  { value: "COMPLETED", label: "Completed" },
+                  { value: "ON_HOLD", label: "On Hold" },
+                ]}
               />
             </div>
-            <span className="text-xs text-muted-foreground font-medium">
-              {projects.length} Projects Total
+            <span className="text-xs text-slate-500 font-medium">
+              {filteredProjects.length} Projects Shown
             </span>
           </div>
 
           {loadingProjects ? (
-            <div className="p-8 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
-              <RefreshCw className="h-4 w-4 animate-spin text-indigo-600" /> Loading projects...
+            <div className="p-8 text-center text-sm text-slate-500 flex items-center justify-center gap-2">
+              <RefreshCw className="h-4 w-4 animate-spin text-primary" /> Loading projects...
             </div>
-          ) : projects.length === 0 ? (
-            <Card className="p-8 text-center border-2 border-dashed border-border/80 rounded-xl space-y-3">
-              <FolderKanban className="h-10 w-10 text-muted-foreground/60 mx-auto" />
-              <h4 className="font-semibold text-sm">No Projects Created Yet</h4>
-              <p className="text-xs text-muted-foreground max-w-md mx-auto">
+          ) : filteredProjects.length === 0 ? (
+            <Card className="p-8 text-center border-2 border-dashed border-slate-200 rounded-2xl space-y-3">
+              <FolderKanban className="h-10 w-10 text-slate-400 mx-auto" />
+              <h4 className="font-semibold text-sm text-slate-800">No Matching Projects</h4>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
                 Create your first project to begin tracking donor grants, budget lines, and allocating employee Level of Effort.
               </p>
-              <Button size="sm" onClick={() => setCreateProjectModal(true)} className="gap-1.5 mt-2 bg-indigo-600 text-white">
+              <Button size="sm" onClick={() => setCreateProjectModal(true)} className="gap-1.5 mt-2">
                 <Plus className="h-4 w-4" /> Create First Project
               </Button>
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {projects.map((prj) => (
+              {filteredProjects.map((prj) => (
                 <Card
                   key={prj.id}
-                  className="border border-border/80 shadow-xs hover:border-indigo-500/50 transition-all flex flex-col justify-between"
+                  className="hover:border-primary/40 hover:shadow-sm transition-all flex flex-col justify-between"
                 >
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <Badge variant="outline" className="font-mono text-[10px] uppercase font-bold text-indigo-700 bg-indigo-50 dark:bg-indigo-950/40">
+                        <Badge variant="outline" className="font-mono text-[10px] uppercase font-bold text-primary bg-primary/5 border-primary/20">
                           {prj.code}
                         </Badge>
                         <CardTitle className="text-base font-bold mt-1.5 text-foreground leading-snug">
@@ -390,19 +463,20 @@ export default function ProjectsGrantsPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-[260px]">
               <Label className="text-xs whitespace-nowrap">Select Project:</Label>
-              <select
+              <SearchableSelect
                 value={currentProjectId || ""}
-                onChange={(e) => setSelectedProjectId(e.target.value)}
-                className="text-xs bg-background border border-border rounded-lg px-3 py-1.5 font-medium shadow-2xs"
-              >
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    [{p.code}] {p.name}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setSelectedProjectId}
+                placeholder="Choose a project..."
+                searchPlaceholder="Search project code or name..."
+                triggerClassName="w-[240px]"
+                options={projects.map((p) => ({
+                  value: p.id,
+                  label: `[${p.code}] ${p.name}`,
+                  badge: p.status,
+                }))}
+              />
             </div>
           </div>
 
@@ -610,17 +684,19 @@ export default function ProjectsGrantsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Funder Type</Label>
-                <select
+                <SearchableSelect
                   value={funderForm.type}
-                  onChange={(e) => setFunderForm((p) => ({ ...p, type: e.target.value }))}
-                  className="w-full text-xs bg-background border border-border rounded-md px-2.5 py-2 font-medium"
-                >
-                  <option value="BILATERAL">Bilateral (USAID, FCDO, GIZ)</option>
-                  <option value="MULTILATERAL">Multilateral (UN, World Bank, EU)</option>
-                  <option value="PRIVATE_DONOR">Private Foundation (Gates)</option>
-                  <option value="CORPORATE_CSR">Corporate CSR Grant</option>
-                  <option value="GOVERNMENT">Government Authority</option>
-                </select>
+                  onValueChange={(val) => setFunderForm((p) => ({ ...p, type: val }))}
+                  placeholder="Select funder type"
+                  searchPlaceholder="Search funder type..."
+                  options={[
+                    { value: "BILATERAL", label: "Bilateral (USAID, FCDO, GIZ)" },
+                    { value: "MULTILATERAL", label: "Multilateral (UN, World Bank, EU)" },
+                    { value: "PRIVATE_DONOR", label: "Private Foundation (Gates)" },
+                    { value: "CORPORATE_CSR", label: "Corporate CSR Grant" },
+                    { value: "GOVERNMENT", label: "Government Authority" },
+                  ]}
+                />
               </div>
             </div>
 

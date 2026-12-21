@@ -16,10 +16,12 @@ import {
   CheckCheck,
   AlertCircle,
   FilePlus2,
+  Users,
 } from "lucide-react";
 import { format } from "date-fns";
 
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/shared/page-header";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -364,26 +366,24 @@ export default function EmployeesPage() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Employees</h1>
-          <p className="text-muted-foreground">
-            Manage employee records and approvals
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={handleExport}>
-            <Download className="mr-2 h-4 w-4" />
-            Export
-          </Button>
-          <Button onClick={() => navigate("/hr/employees/new")}>
-            <UserPlus className="mr-2 h-4 w-4" />
-            New Employee
-          </Button>
-        </div>
-      </div>
+    <div className="max-w-7xl w-full mx-auto space-y-5">
+      <PageHeader
+        icon={Users}
+        title="Employees"
+        description="Manage employee records and approvals"
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={handleExport}>
+              <Download className="mr-1.5 h-4 w-4" />
+              Export
+            </Button>
+            <Button size="sm" onClick={() => navigate("/hr/employees/new")}>
+              <UserPlus className="mr-1.5 h-4 w-4" />
+              New Employee
+            </Button>
+          </>
+        }
+      />
 
       {/* Filters */}
       <Card>

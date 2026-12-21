@@ -206,14 +206,14 @@ export function DataTable<T extends { id: string }>({
       )}
 
       {/* Search and Filters */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 max-w-sm flex-1">
-          <Search className="h-4 w-4 text-muted-foreground" />
+      <div className="flex items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <Input
             placeholder={searchPlaceholder}
             value={globalFilter ?? ""}
             onChange={(e) => setGlobalFilter(e.target.value)}
-            className="h-9"
+            className="h-9 pl-9 rounded-xl bg-white border-slate-200/80 shadow-2xs text-sm"
           />
         </div>
         {showPagination && (
@@ -240,9 +240,9 @@ export function DataTable<T extends { id: string }>({
       </div>
 
       {/* Table */}
-      <div className="rounded-md border">
+      <div className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs overflow-hidden">
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-slate-50/80 [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-slate-500">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {renderExpanded && (

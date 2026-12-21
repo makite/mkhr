@@ -13,13 +13,16 @@ import {
   AlertTriangle,
   FileText,
   Building,
+  ArrowUpRight,
 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useDashboardData } from "@/hooks/useDashboardData";
+import { useCompanyBranding } from "@/services/company-branding";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function HRDashboard() {
   const navigate = useNavigate();
+  const branding = useCompanyBranding();
   const { loading, stats, activities, departments, upcomingEvents } =
     useDashboardData("hr");
 
@@ -33,31 +36,31 @@ export default function HRDashboard() {
     },
     {
       title: "Add Employee",
-      description: "Register a new employee",
+      description: "Register a new employee record",
       icon: UserPlus,
       action: () => navigate("/hr/employees/new"),
-      color: "bg-blue-500",
+      color: "bg-blue-600",
     },
     {
-      title: "Manage Leave",
-      description: "Review and approve leave requests",
+      title: "HR Approvals",
+      description: "Review and approve HR lifecycle actions",
       icon: Calendar,
-      action: () => navigate("/hr-leave/manage"),
-      color: "bg-green-500",
+      action: () => navigate("/hr/actions-approval"),
+      color: "bg-teal-600",
     },
     {
-      title: "Employee List",
+      title: "Employee Directory",
       description: "View and manage all employees",
       icon: Users,
       action: () => navigate("/hr/employees"),
-      color: "bg-purple-500",
+      color: "bg-violet-600",
     },
     {
-      title: "Training",
-      description: "Manage training programs",
-      icon: GraduationCap,
-      action: () => navigate("/hr-admin/training"),
-      color: "bg-orange-500",
+      title: "HR Reports",
+      description: "Headcount, turnover, and audit reports",
+      icon: FileText,
+      action: () => navigate("/hr/reports"),
+      color: "bg-amber-600",
     },
   ];
 
@@ -68,31 +71,31 @@ export default function HRDashboard() {
       change: "+5.2%",
       icon: Users,
       color: "text-blue-600",
-      bgColor: "bg-blue-100",
+      bgColor: "bg-blue-500/10 ring-1 ring-blue-500/20",
     },
     {
       title: "New Hires",
       value: stats.newHires.toString(),
       change: "+8",
       icon: UserPlus,
-      color: "text-green-600",
-      bgColor: "bg-green-100",
+      color: "text-emerald-600",
+      bgColor: "bg-emerald-500/10 ring-1 ring-emerald-500/20",
     },
     {
       title: "Open Positions",
       value: stats.openPositions.toString(),
       change: "-3",
       icon: Briefcase,
-      color: "text-orange-600",
-      bgColor: "bg-orange-100",
+      color: "text-amber-600",
+      bgColor: "bg-amber-500/10 ring-1 ring-amber-500/20",
     },
     {
       title: "Training Programs",
       value: stats.trainingPrograms.toString(),
       change: "+2",
       icon: GraduationCap,
-      color: "text-purple-600",
-      bgColor: "bg-purple-100",
+      color: "text-violet-600",
+      bgColor: "bg-violet-500/10 ring-1 ring-violet-500/20",
     },
   ];
 
@@ -123,196 +126,185 @@ export default function HRDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-6">
-      <div className="max-w-7xl mx-auto space-y-4 md:space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+    <div className="max-w-7xl w-full mx-auto space-y-5">
+      {/* Branded Hero Header */}
+      <div
+        className="relative overflow-hidden rounded-2xl p-5 sm:p-6 text-white shadow-sm border border-black/10"
+        style={{
+          background: `linear-gradient(135deg, ${branding.primaryColor || "#015896"} 0%, #001f36 100%)`,
+        }}
+      >
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-white/90">
+              <Users className="w-3.5 h-3.5 text-emerald-300" />
+              <span>{branding.companyName} · Human Resources</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
               HR Dashboard
             </h1>
-            <p className="text-sm md:text-base text-gray-600">
-              Manage human resources and employee administration
+            <p className="text-xs sm:text-sm text-white/80 max-w-xl">
+              Manage workforce records, onboarding, maker-checker approvals, and department analytics.
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Button variant="outline" size="sm" className="w-full sm:w-auto">
-              <FileText className="w-4 h-4 mr-2" />
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => navigate("/hr/reports")}
+              className="bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-xs cursor-pointer"
+            >
+              <FileText className="w-4 h-4 mr-1.5" />
               Generate Report
             </Button>
-            <Button size="sm" className="w-full sm:w-auto">
-              <UserPlus className="w-4 h-4 mr-2" />
+            <Button
+              size="sm"
+              onClick={() => navigate("/hr/employees/new")}
+              className="bg-white text-slate-900 hover:bg-white/90 font-semibold shadow-xs cursor-pointer"
+            >
+              <UserPlus className="w-4 h-4 mr-1.5" />
               Add Employee
             </Button>
           </div>
         </div>
+      </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-          {hrStats.map((stat, index) => (
-            <Card key={index}>
-              <CardContent className="p-4 md:p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs md:text-sm font-medium text-gray-600">
-                      {stat.title}
-                    </p>
-                    <p className="text-lg md:text-2xl font-bold text-gray-900 truncate">
-                      {loading ? <Skeleton className="h-8 w-20" /> : stat.value}
-                    </p>
-                    <p className="text-xs md:text-sm text-green-600 flex items-center">
-                      <TrendingUp className="w-3 h-3 md:w-4 md:h-4 mr-1" />
-                      {stat.change}
-                    </p>
-                  </div>
-                  <div
-                    className={`p-2 md:p-3 rounded-full ${stat.bgColor} flex-shrink-0`}
-                  >
-                    <stat.icon
-                      className={`h-4 w-4 md:h-6 md:w-6 ${stat.color}`}
-                    />
-                  </div>
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {hrStats.map((stat, index) => (
+          <Card
+            key={index}
+            className="hover:border-primary/30 hover:shadow-sm transition-all duration-150"
+          >
+            <CardContent className="px-5 py-1">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex-1 min-w-0 space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    {stat.title}
+                  </p>
+                  <p className="text-2xl font-bold text-slate-900 tabular-nums truncate">
+                    {loading ? <Skeleton className="h-8 w-20" /> : stat.value}
+                  </p>
+                  <p className="text-xs font-semibold text-emerald-600 flex items-center gap-1">
+                    <TrendingUp className="w-3.5 h-3.5" />
+                    <span>{stat.change}</span>
+                    <span className="text-slate-400 font-normal">this month</span>
+                  </p>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
-          {/* Quick Actions */}
-          <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-lg">Quick Actions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {quickActions.map((action, index) => (
-                  <div
-                    key={index}
-                    className="border rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer group"
-                    onClick={action.action}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div
-                        className={`p-2 rounded-lg ${action.color} group-hover:scale-105 transition-transform`}
-                      >
-                        <action.icon className="w-5 h-5 text-white" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-gray-900 group-hover:text-primary">
-                          {action.title}
-                        </h3>
-                        <p className="text-sm text-gray-600">
-                          {action.description}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                <div
+                  className={`h-11 w-11 rounded-xl ${stat.bgColor} flex items-center justify-center shrink-0`}
+                >
+                  <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                </div>
               </div>
             </CardContent>
           </Card>
+        ))}
+      </div>
 
-          {/* Recent Activities */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Recent Activities</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4 max-h-80 overflow-y-auto">
-                {loading
-                  ? Array.from({ length: 5 }).map((_, index) => (
-                      <div key={index} className="flex items-start gap-3">
-                        <Skeleton className="w-8 h-8 rounded-full" />
-                        <div className="flex-1">
-                          <Skeleton className="h-4 w-full mb-2" />
-                          <Skeleton className="h-3 w-32" />
-                        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Quick Actions */}
+        <Card className="lg:col-span-2">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base font-bold text-slate-800">
+              Quick Actions
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {quickActions.map((action, index) => (
+                <button
+                  type="button"
+                  key={index}
+                  onClick={action.action}
+                  className="text-left rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 hover:bg-white hover:border-primary/30 hover:shadow-xs transition-all duration-150 cursor-pointer group"
+                >
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`h-9 w-9 rounded-lg ${action.color} flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform`}
+                    >
+                      <action.icon className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-1">
+                        <h3 className="text-sm font-bold text-slate-800 group-hover:text-primary truncate">
+                          {action.title}
+                        </h3>
+                        <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                       </div>
-                    ))
-                  : activities.map((activity) => (
-                      <div key={activity.id} className="flex items-start gap-3">
+                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
+                        {action.description}
+                      </p>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Recent Activities */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base font-bold text-slate-800">
+              Recent Activities
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3.5 max-h-80 overflow-y-auto pr-1">
+              {loading
+                ? Array.from({ length: 5 }).map((_, index) => (
+                    <div key={index} className="flex items-start gap-3">
+                      <Skeleton className="w-8 h-8 rounded-full" />
+                      <div className="flex-1">
+                        <Skeleton className="h-4 w-full mb-2" />
+                        <Skeleton className="h-3 w-32" />
+                      </div>
+                    </div>
+                  ))
+                : activities.map((activity) => {
+                    const Icon = getActivityIcon(activity.type);
+                    return (
+                      <div
+                        key={activity.id}
+                        className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50/80 transition-colors"
+                      >
                         <div
-                          className={`p-1 rounded-full ${
+                          className={`p-1.5 rounded-lg shrink-0 ${
                             activity.type === "success"
-                              ? "bg-green-100"
+                              ? "bg-emerald-500/10"
                               : activity.type === "warning"
-                                ? "bg-orange-100"
+                                ? "bg-amber-500/10"
                                 : activity.type === "alert"
-                                  ? "bg-red-100"
-                                  : "bg-blue-100"
+                                  ? "bg-rose-500/10"
+                                  : "bg-blue-500/10"
                           }`}
                         >
-                          {(() => {
-                            const Icon = getActivityIcon(activity.type);
-                            return (
-                              <Icon
-                                className={`w-4 h-4 ${
-                                  activity.type === "success"
-                                    ? "text-green-600"
-                                    : activity.type === "warning"
-                                      ? "text-orange-600"
-                                      : activity.type === "alert"
-                                        ? "text-red-600"
-                                        : "text-blue-600"
-                                }`}
-                              />
-                            );
-                          })()}
+                          <Icon
+                            className={`w-4 h-4 ${
+                              activity.type === "success"
+                                ? "text-emerald-600"
+                                : activity.type === "warning"
+                                  ? "text-amber-600"
+                                  : activity.type === "alert"
+                                    ? "text-rose-600"
+                                    : "text-blue-600"
+                            }`}
+                          />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-gray-900">
-                            <span className="font-medium">{activity.user}</span>{" "}
+                          <p className="text-xs text-slate-700 leading-relaxed">
+                            <span className="font-semibold text-slate-900">
+                              {activity.user}
+                            </span>{" "}
                             {activity.action}{" "}
-                            <span className="font-medium">
+                            <span className="font-semibold text-slate-900">
                               {activity.target}
                             </span>
                           </p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-[11px] text-slate-400 mt-0.5">
                             {activity.time}
                           </p>
-                        </div>
-                      </div>
-                    ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Upcoming Events */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Upcoming Events</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {loading
-                ? Array.from({ length: 3 }).map((_, index) => (
-                    <div key={index} className="border rounded-lg p-4">
-                      <Skeleton className="h-5 w-5 mb-2" />
-                      <Skeleton className="h-4 w-full mb-1" />
-                      <Skeleton className="h-3 w-24" />
-                    </div>
-                  ))
-                : upcomingEvents.map((event) => {
-                    const EventIcon = getEventIcon(event.type);
-                    return (
-                      <div key={event.id} className="border rounded-lg p-4">
-                        <div className="flex items-start gap-3">
-                          <div className="p-2 rounded-lg bg-blue-100">
-                            <EventIcon className="w-5 h-5 text-blue-600" />
-                          </div>
-                          <div>
-                            <h3 className="font-semibold text-gray-900">
-                              {event.title}
-                            </h3>
-                            <p className="text-sm text-gray-600">
-                              {event.date}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {event.participants}
-                            </p>
-                          </div>
                         </div>
                       </div>
                     );
@@ -320,46 +312,98 @@ export default function HRDashboard() {
             </div>
           </CardContent>
         </Card>
+      </div>
 
-        {/* Department Overview */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Department Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {loading
-                ? Array.from({ length: 4 }).map((_, index) => (
-                    <div key={index} className="border rounded-lg p-4">
-                      <Skeleton className="h-5 w-5 mb-2" />
-                      <Skeleton className="h-8 w-16 mb-1" />
-                      <Skeleton className="h-3 w-12" />
-                    </div>
-                  ))
-                : departments.map((dept, index) => (
-                    <div key={index} className="border rounded-lg p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium text-gray-900">
-                            {dept.name}
-                          </p>
-                          <p className="text-2xl font-bold text-gray-900">
-                            {dept.count}
-                          </p>
-                          <p className="text-sm text-green-600">
-                            {dept.growth}
-                          </p>
+      {/* Upcoming Events */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base font-bold text-slate-800">
+            Upcoming Events
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {loading
+              ? Array.from({ length: 3 }).map((_, index) => (
+                  <div key={index} className="border rounded-xl p-4">
+                    <Skeleton className="h-5 w-5 mb-2" />
+                    <Skeleton className="h-4 w-full mb-1" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                ))
+              : upcomingEvents.map((event) => {
+                  const EventIcon = getEventIcon(event.type);
+                  return (
+                    <div
+                      key={event.id}
+                      className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                          <EventIcon className="w-4 h-4" />
                         </div>
-                        <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                          <Building className="w-6 h-6 text-blue-600" />
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-bold text-slate-800 truncate">
+                            {event.title}
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            {event.date}
+                          </p>
+                          <p className="text-[11px] text-slate-400 mt-0.5">
+                            {event.participants}
+                          </p>
                         </div>
                       </div>
                     </div>
-                  ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+                  );
+                })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Department Overview */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base font-bold text-slate-800">
+            Department Overview
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {loading
+              ? Array.from({ length: 4 }).map((_, index) => (
+                  <div key={index} className="border rounded-xl p-4">
+                    <Skeleton className="h-5 w-5 mb-2" />
+                    <Skeleton className="h-8 w-16 mb-1" />
+                    <Skeleton className="h-3 w-12" />
+                  </div>
+                ))
+              : departments.map((dept, index) => (
+                  <div
+                    key={index}
+                    className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 hover:bg-white hover:border-primary/25 transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-500 truncate">
+                          {dept.name}
+                        </p>
+                        <p className="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
+                          {dept.count}
+                        </p>
+                        <p className="text-xs font-semibold text-emerald-600 mt-0.5">
+                          {dept.growth}
+                        </p>
+                      </div>
+                      <div className="h-10 w-10 bg-primary/10 text-primary rounded-xl flex items-center justify-center shrink-0">
+                        <Building className="w-5 h-5" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -8,16 +8,17 @@ import { SalaryMatrixTab } from "@/modules/hr/settings/tabs/salary-matrix-tab";
 import { ScalesTab } from "@/modules/hr/settings/tabs/scales-tab";
 import { BenefitsTab } from "@/modules/hr/settings/tabs/benefits-tab";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { PageHeader } from "@/components/shared/page-header";
+import { Settings } from "lucide-react";
 
 export default function HRSettings() {
   return (
-    <div className="flex w-full min-w-sm flex-col gap-6">
-      <div>
-        <h1 className="text-3xl font-bold">HR Settings</h1>
-        <p className="text-gray-600">
-          Manage employee structure, salary scales, and organizational hierarchy
-        </p>
-      </div>
+    <div className="max-w-7xl w-full mx-auto flex flex-col gap-5">
+      <PageHeader
+        icon={Settings}
+        title="HR Settings"
+        description="Manage employee structure, salary scales, and organizational hierarchy"
+      />
 
       <Tabs defaultValue="lookup" className="w-full">
         <TabsList className="flex flex-wrap h-auto gap-1">
